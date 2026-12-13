@@ -1,1904 +1,898 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>DARKPLAY // NAVCOM • Cosmic Starmap & Galactic Arcade</title>
-  <meta name="description" content="NAVCOM Deep Sector Terminal. Charted destinations, orbital game sectors, tactical starmap warp jumps, and zero-gravity free browser gaming." />
-  <meta name="theme-color" content="#030511" />
-  
-  <!-- Fonts -->
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Share+Tech+Mono&family=Chakra+Petch:wght@500;700;800&display=swap" rel="stylesheet">
-  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🛸</text></svg>">
-
-  <style>
-    :root {
-      --space-bg: #03040c;
-      --nav-gold: #e2a84b;
-      --nav-gold-dim: rgba(226, 168, 75, 0.25);
-      --nav-cyan: #7ce8ff;
-      --nav-cyan-dim: rgba(124, 232, 255, 0.22);
-      --nav-purple: #9b5cf6;
-      --nav-purple-glow: rgba(155, 92, 246, 0.45);
-      --nav-blue: #2a4d7a;
-      --nav-blue-dark: rgba(7, 14, 28, 0.85);
-      --nav-red: #e05342;
-      --text-main: #d8e6f3;
-      --text-muted: #738da8;
-      --panel-border: rgba(124, 232, 255, 0.28);
-      --hud-font: 'Share Tech Mono', monospace;
-      --title-font: 'Chakra Petch', sans-serif;
-      --cursor-glow: #7ce8ff;
-    }
-
-    * { box-sizing: border-box; }
-
-    @media (pointer: fine) {
-      body, a, button, input, div, select, article {
-        cursor: none !important;
-      }
-    }
-
-    body {
-      margin: 0;
-      background: var(--space-bg);
-      color: var(--text-main);
-      font-family: var(--hud-font);
-      overflow-x: hidden;
-      min-height: 100vh;
-      position: relative;
-      letter-spacing: 1px;
-    }
-
-    /* Subtle CRT Scanlines */
-    body::before {
-      content: "";
-      position: fixed;
-      inset: 0;
-      background: linear-gradient(rgba(18, 16, 26, 0) 50%, rgba(0, 0, 0, 0.3) 50%);
-      background-size: 100% 3px;
-      pointer-events: none;
-      z-index: 999990;
-      opacity: 0.35;
-    }
-
-    #spaceCanvas {
-      position: fixed;
-      inset: 0;
-      width: 100vw;
-      height: 100vh;
-      z-index: -2;
-      pointer-events: none;
-    }
-
-    /* =========================================================
-       CUSTOM HIGH-TECH FIGHTER CURSOR (ALWAYS ON TOP)
-       ========================================================= */
-    .rocket-cursor {
-      position: fixed;
-      top: -100px;
-      left: -100px;
-      width: 44px;
-      height: 44px;
-      pointer-events: none;
-      z-index: 2147483647; /* Maximum 32-bit z-index so it NEVER hides behind modals */
-      transform: translate(-50%, -50%) rotate(0deg);
-      will-change: transform, top, left;
-      filter: drop-shadow(0 0 10px var(--cursor-glow));
-      transition: filter 0.2s;
-    }
-
-    .cursor-crosshair {
-      position: absolute;
-      top: -6px;
-      left: 17px;
-      width: 10px;
-      height: 10px;
-      border: 1px dashed var(--cursor-glow);
-      border-radius: 50%;
-      pointer-events: none;
-      transition: all 0.15s ease;
-      opacity: 0.8;
-    }
-
-    body.hovering-target .cursor-crosshair {
-      transform: scale(2.2);
-      border-color: #ffd000;
-      box-shadow: 0 0 10px #ffd000;
-      opacity: 1;
-    }
-
-    .flame-particle {
-      position: fixed;
-      border-radius: 50%;
-      pointer-events: none;
-      z-index: 2147483646;
-      transform: translate(-50%, -50%);
-      animation: flameAnim 0.32s cubic-bezier(0.1, 0.8, 0.3, 1) forwards;
-    }
-
-    @keyframes flameAnim {
-      0% { opacity: 1; transform: translate(-50%, -50%) scale(1.3); }
-      100% { opacity: 0; transform: translate(-50%, -50%) scale(0.1); }
-    }
-
-    .shockwave {
-      position: fixed;
-      border-radius: 50%;
-      border: 1.5px solid var(--nav-cyan);
-      pointer-events: none;
-      z-index: 2147483645;
-      animation: shockAnim 0.45s ease-out forwards;
-    }
-
-    @keyframes shockAnim {
-      0% { transform: translate(-50%, -50%) scale(0.1); opacity: 1; border-color: var(--nav-cyan); }
-      100% { transform: translate(-50%, -50%) scale(2.6); opacity: 0; border-color: var(--nav-purple); }
-    }
-
-    .boom-spark {
-      position: fixed;
-      pointer-events: none;
-      z-index: 2147483645;
-      animation: boomAnim 0.55s cubic-bezier(0.1, 0.8, 0.3, 1) forwards;
-    }
-
-    @keyframes boomAnim {
-      0% { opacity: 1; transform: translate(var(--tx0), var(--ty0)) scale(1.5); }
-      100% { opacity: 0; transform: translate(var(--tx1), var(--ty1)) scale(0); }
-    }
-
-    /* HUD Top Bar */
-    header {
-      padding: 12px 3%;
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      background: rgba(4, 7, 18, 0.88);
-      backdrop-filter: blur(12px);
-      border-bottom: 1px solid var(--panel-border);
-      position: sticky;
-      top: 0;
-      z-index: 1000;
-      flex-wrap: wrap;
-      gap: 12px;
-    }
-
-    .nav-status-block {
-      display: flex;
-      flex-direction: column;
-      gap: 2px;
-    }
-
-    .nav-brand {
-      font-family: var(--title-font);
-      font-size: 20px;
-      font-weight: 800;
-      color: var(--nav-gold);
-      letter-spacing: 2px;
-      text-decoration: none;
-      display: flex;
-      align-items: center;
-      gap: 8px;
-    }
-
-    .nav-brand span {
-      color: var(--nav-cyan);
-      text-shadow: 0 0 12px rgba(124, 232, 255, 0.6);
-    }
-
-    .nav-sub {
-      font-size: 10px;
-      color: var(--text-muted);
-      text-transform: uppercase;
-      letter-spacing: 1.5px;
-    }
-
-    .header-panel {
-      display: flex;
-      align-items: center;
-      gap: 10px;
-      flex-wrap: wrap;
-    }
-
-    .xp-badge {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-      background: rgba(14, 22, 42, 0.85);
-      border: 1px solid var(--nav-blue);
-      padding: 5px 12px;
-      border-radius: 2px;
-      font-size: 11px;
-    }
-
-    .xp-rank { color: var(--nav-gold); font-weight: 700; }
-
-    .xp-bar-wrap {
-      width: 55px;
-      height: 4px;
-      background: #0d1624;
-      overflow: hidden;
-      border: 1px solid rgba(255, 255, 255, 0.15);
-    }
-
-    .xp-bar-fill {
-      height: 100%;
-      background: linear-gradient(90deg, var(--nav-purple), var(--nav-cyan));
-      width: 0%;
-      transition: width 0.3s;
-    }
-
-    .btn-hud {
-      background: rgba(8, 14, 30, 0.9);
-      border: 1px solid var(--nav-blue);
-      color: var(--text-main);
-      padding: 7px 14px;
-      font-family: var(--hud-font);
-      font-size: 11px;
-      letter-spacing: 1.5px;
-      text-transform: uppercase;
-      transition: all 0.2s;
-      display: inline-flex;
-      align-items: center;
-      gap: 6px;
-    }
-
-    .btn-hud:hover {
-      background: rgba(124, 232, 255, 0.15);
-      border-color: var(--nav-cyan);
-      color: var(--nav-cyan);
-      box-shadow: 0 0 12px rgba(124, 232, 255, 0.35);
-    }
-
-    .btn-defense.active {
-      background: rgba(224, 83, 66, 0.25);
-      border-color: var(--nav-red);
-      color: var(--nav-red);
-      box-shadow: 0 0 14px rgba(224, 83, 66, 0.5);
-    }
-
-    /* Starmap Sector Header */
-    .starmap-header {
-      max-width: 1250px;
-      margin: 20px auto 4px;
-      padding: 0 20px;
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      border-bottom: 1px dashed rgba(124, 232, 255, 0.2);
-      padding-bottom: 8px;
-    }
-
-    .starmap-title {
-      font-size: 12px;
-      color: var(--nav-cyan);
-      letter-spacing: 2px;
-      text-transform: uppercase;
-    }
-
-    .starmap-coords {
-      font-size: 11px;
-      color: var(--text-muted);
-    }
-
-    /* Planetary Sector Buttons */
-    .planet-system {
-      max-width: 1250px;
-      margin: 10px auto 20px;
-      padding: 5px 20px;
-      position: relative;
-    }
-
-    .planets-row {
-      display: flex;
-      justify-content: space-around;
-      align-items: center;
-      gap: 12px;
-      flex-wrap: wrap;
-    }
-
-    .planet-btn {
-      background: transparent;
-      border: none;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      gap: 8px;
-      padding: 8px;
-      position: relative;
-      transition: transform 0.25s ease;
-    }
-
-    .planet-btn:hover { transform: translateY(-4px); }
-
-    .planet-reticle {
-      position: absolute;
-      top: -4px;
-      left: 50%;
-      transform: translateX(-50%);
-      width: 78px;
-      height: 78px;
-      border-radius: 50%;
-      border: 1px dashed transparent;
-      pointer-events: none;
-      transition: all 0.3s ease;
-    }
-
-    .planet-btn.active .planet-reticle {
-      border: 1px dashed var(--nav-gold);
-      box-shadow: 0 0 15px var(--nav-gold-dim), inset 0 0 10px var(--nav-gold-dim);
-      animation: rotateReticle 16s linear infinite;
-    }
-
-    @keyframes rotateReticle {
-      from { transform: translateX(-50%) rotate(0deg); }
-      to { transform: translateX(-50%) rotate(360deg); }
-    }
-
-    .planet-orb {
-      width: 60px;
-      height: 60px;
-      border-radius: 50%;
-      position: relative;
-      box-shadow: inset -12px -12px 18px rgba(0, 0, 0, 0.95), 0 0 16px var(--halo-glow);
-      transition: all 0.3s ease;
-      overflow: hidden;
-    }
-
-    .p-all {
-      --halo-glow: rgba(124, 232, 255, 0.5);
-      background: radial-gradient(circle at 30% 30%, #d8f7ff 0%, #177395 45%, #051c27 100%);
-    }
-    .p-horror {
-      --halo-glow: rgba(224, 83, 66, 0.6);
-      background: radial-gradient(circle at 30% 30%, #ffa498 0%, #aa2315 45%, #220301 100%);
-    }
-    .p-action {
-      --halo-glow: rgba(182, 132, 248, 0.55);
-      background: radial-gradient(circle at 30% 30%, #e8d7ff 0%, #7c40c8 45%, #1d0935 100%);
-    }
-    .p-racing {
-      --halo-glow: rgba(226, 168, 75, 0.55);
-      background: radial-gradient(circle at 30% 30%, #ffebc2 0%, #c48227 45%, #2e1a03 100%);
-    }
-    .p-shooting {
-      --halo-glow: rgba(82, 227, 150, 0.55);
-      background: radial-gradient(circle at 30% 30%, #c8ffec 0%, #1fa064 45%, #032515 100%);
-    }
-    .p-arcade {
-      --halo-glow: rgba(255, 110, 180, 0.55);
-      background: radial-gradient(circle at 30% 30%, #ffd9ec 0%, #c61f7d 45%, #2d021b 100%);
-    }
-    .p-favs {
-      --halo-glow: rgba(255, 75, 75, 0.65);
-      background: radial-gradient(circle at 30% 30%, #ffc5c5 0%, #e02323 45%, #350101 100%);
-    }
-
-    .planet-info { text-align: center; }
-    .planet-code { font-size: 9px; color: var(--nav-gold); opacity: 0.9; display: block; }
-    .planet-name {
-      font-size: 11px;
-      font-weight: 700;
-      color: var(--text-muted);
-      letter-spacing: 1px;
-      text-transform: uppercase;
-    }
-
-    .planet-btn.active .planet-name {
-      color: var(--nav-cyan);
-      text-shadow: 0 0 8px var(--nav-cyan);
-    }
-
-    /* Hero / Search Section */
-    .hero {
-      max-width: 1250px;
-      margin: 8px auto 20px;
-      padding: 0 20px;
-    }
-
-    .hero-box {
-      border: 1px solid var(--panel-border);
-      background: rgba(6, 11, 24, 0.85);
-      backdrop-filter: blur(10px);
-      padding: 22px 28px;
-      position: relative;
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      gap: 25px;
-      flex-wrap: wrap;
-    }
-
-    .hero-box::before, .hero-box::after, .game-card::before, .game-card::after, .modal-box::before, .modal-box::after {
-      content: "";
-      position: absolute;
-      width: 8px;
-      height: 8px;
-      border: 1px solid var(--nav-cyan);
-    }
-    .hero-box::before, .game-card::before, .modal-box::before { top: -1px; left: -1px; border-right: none; border-bottom: none; }
-    .hero-box::after, .game-card::after, .modal-box::after { bottom: -1px; right: -1px; border-left: none; border-top: none; }
-
-    .hero-text { flex: 1; min-width: 280px; }
-    .hero-status { font-size: 11px; color: var(--nav-gold); letter-spacing: 2px; margin-bottom: 6px; }
-
-    .hero-box h1 {
-      font-family: var(--title-font);
-      font-size: clamp(22px, 3.2vw, 32px);
-      margin: 0;
-      color: #ffffff;
-      font-weight: 800;
-      letter-spacing: 1px;
-    }
-
-    .hero-box h1 span { color: var(--nav-cyan); text-shadow: 0 0 15px rgba(124, 232, 255, 0.5); }
-
-    .action-row {
-      margin-top: 16px;
-      display: flex;
-      gap: 12px;
-      align-items: center;
-      flex-wrap: wrap;
-    }
-
-    .search-wrapper { flex: 1; min-width: 240px; position: relative; }
-    .search-prompt {
-      position: absolute;
-      left: 12px;
-      top: 50%;
-      transform: translateY(-50%);
-      color: var(--nav-cyan);
-      font-size: 13px;
-      pointer-events: none;
-    }
-
-    .search-wrapper input {
-      width: 100%;
-      padding: 10px 14px 10px 32px;
-      background: rgba(3, 7, 16, 0.92);
-      border: 1px solid var(--nav-blue);
-      color: var(--nav-cyan);
-      font-family: var(--hud-font);
-      font-size: 13px;
-      outline: none;
-      transition: all 0.2s;
-    }
-
-    .search-wrapper input:focus {
-      border-color: var(--nav-cyan);
-      box-shadow: 0 0 12px rgba(124, 232, 255, 0.35);
-    }
-
-    .btn-warp {
-      background: rgba(226, 168, 75, 0.15);
-      border: 1px solid var(--nav-gold);
-      color: var(--nav-gold);
-      padding: 10px 18px;
-      font-family: var(--hud-font);
-      font-size: 12px;
-      font-weight: 700;
-      letter-spacing: 2px;
-      cursor: pointer;
-      transition: all 0.2s;
-      white-space: nowrap;
-    }
-
-    .btn-warp:hover {
-      background: var(--nav-gold);
-      color: #02040a;
-      box-shadow: 0 0 20px rgba(226, 168, 75, 0.7);
-    }
-
-    .mascot-wrap {
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      background: rgba(5, 10, 24, 0.9);
-      border: 1px solid var(--nav-blue);
-      padding: 12px 16px;
-      min-width: 230px;
-      cursor: pointer;
-      transition: border-color 0.2s;
-    }
-
-    .mascot-wrap:hover { border-color: var(--nav-cyan); }
-
-    .mascot-header {
-      font-size: 10px;
-      color: var(--nav-gold);
-      letter-spacing: 1.5px;
-      margin-bottom: 6px;
-      display: flex;
-      justify-content: space-between;
-      width: 100%;
-    }
-
-    .mascot-speech {
-      font-size: 11px;
-      color: var(--text-main);
-      text-align: center;
-      min-height: 36px;
-      display: flex;
-      align-items: center;
-    }
-
-    /* Main Grid */
-    main {
-      max-width: 1250px;
-      margin: auto;
-      padding: 10px 20px 40px;
-    }
-
-    .section-head {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      margin-bottom: 18px;
-      border-bottom: 1px solid var(--panel-border);
-      padding-bottom: 8px;
-    }
-
-    .section-head h2 {
-      font-family: var(--title-font);
-      font-size: 17px;
-      margin: 0;
-      color: #ffffff;
-      letter-spacing: 1.5px;
-      text-transform: uppercase;
-    }
-
-    .game-count { font-size: 12px; color: var(--nav-cyan); }
-
-    .games {
-      display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
-      gap: 18px;
-    }
-
-    /* Game Cards */
-    .game-card {
-      background: rgba(6, 12, 26, 0.88);
-      border: 1px solid var(--panel-border);
-      position: relative;
-      display: flex;
-      flex-direction: column;
-      backdrop-filter: blur(6px);
-      transition: transform 0.25s ease, border-color 0.25s, box-shadow 0.25s;
-    }
-
-    .game-card:hover {
-      border-color: var(--nav-cyan);
-      box-shadow: 0 0 20px rgba(124, 232, 255, 0.25);
-      transform: translateY(-4px);
-    }
-
-    .thumb-wrap {
-      position: relative;
-      width: 100%;
-      height: 135px;
-      background: #040814;
-      overflow: hidden;
-    }
-
-    .thumb-wrap img {
-      width: 100%;
-      height: 100%;
-      object-fit: cover;
-      display: block;
-      filter: saturate(0.95) brightness(0.9);
-      transition: transform 0.4s, filter 0.4s;
-    }
-
-    .game-card:hover .thumb-wrap img {
-      transform: scale(1.06);
-      filter: saturate(1.15) brightness(1.05);
-    }
-
-    .fav-btn {
-      position: absolute;
-      top: 6px;
-      right: 6px;
-      background: rgba(3, 7, 16, 0.88);
-      border: 1px solid var(--nav-blue);
-      color: #888;
-      width: 28px;
-      height: 28px;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      cursor: pointer;
-      font-size: 12px;
-      transition: all 0.2s;
-      z-index: 2;
-    }
-
-    .fav-btn.active {
-      color: var(--nav-red);
-      border-color: var(--nav-red);
-      background: rgba(224, 83, 66, 0.25);
-    }
-
-    .game-body {
-      padding: 12px;
-      display: flex;
-      flex-direction: column;
-      flex-grow: 1;
-      justify-content: space-between;
-      gap: 10px;
-    }
-
-    .game-meta {
-      display: flex;
-      justify-content: space-between;
-      font-size: 10px;
-      color: var(--nav-gold);
-      text-transform: uppercase;
-      letter-spacing: 1px;
-    }
-
-    .game-body h3 {
-      font-family: var(--title-font);
-      margin: 0;
-      font-size: 14px;
-      white-space: nowrap;
-      overflow: hidden;
-      text-overflow: ellipsis;
-      color: #ffffff;
-      font-weight: 700;
-    }
-
-    .play-link {
-      display: block;
-      width: 100%;
-      text-align: center;
-      background: rgba(12, 24, 46, 0.95);
-      border: 1px solid var(--nav-blue);
-      color: var(--nav-cyan);
-      text-decoration: none;
-      padding: 8px;
-      font-size: 11px;
-      font-weight: 700;
-      letter-spacing: 1.5px;
-      transition: all 0.2s;
-    }
-
-    .play-link:hover {
-      background: var(--nav-cyan);
-      color: #02050e;
-      box-shadow: 0 0 15px var(--nav-cyan);
-    }
-
-    /* Bottom HUD Ticker */
-    .hud-ticker {
-      border-top: 1px solid var(--panel-border);
-      background: rgba(3, 5, 14, 0.94);
-      padding: 10px 20px;
-      position: sticky;
-      bottom: 0;
-      z-index: 900;
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      font-size: 11px;
-      color: var(--text-muted);
-      letter-spacing: 1.5px;
-      flex-wrap: wrap;
-      gap: 10px;
-    }
-
-    .hud-ticker-left { color: var(--nav-cyan); }
-    .hud-ticker-right { color: var(--nav-gold); }
-
-    /* Modals Base */
-    .cosmic-modal {
-      display: none;
-      position: fixed;
-      inset: 0;
-      width: 100%;
-      height: 100%;
-      background: rgba(2, 4, 10, 0.9);
-      backdrop-filter: blur(10px);
-      z-index: 9999990;
-      justify-content: center;
-      align-items: center;
-      padding: 20px;
-    }
-
-    .cosmic-modal.open { display: flex; }
-
-    .modal-box {
-      background: #050b1a;
-      border: 1px solid var(--nav-cyan);
-      box-shadow: 0 0 40px rgba(124, 232, 255, 0.3);
-      max-width: 850px;
-      width: 100%;
-      max-height: 90vh;
-      overflow-y: auto;
-      padding: 26px;
-      position: relative;
-    }
-
-    .modal-close {
-      position: absolute;
-      top: 14px;
-      right: 14px;
-      background: rgba(14, 28, 52, 0.8);
-      border: 1px solid var(--nav-blue);
-      color: var(--nav-cyan);
-      width: 32px;
-      height: 32px;
-      cursor: pointer;
-      font-family: var(--hud-font);
-      font-weight: bold;
-      font-size: 15px;
-    }
-
-    /* =========================================================
-       SUPER COOL DRYDOCK HANGAR MODAL
-       ========================================================= */
-    .hangar-grid {
-      display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
-      gap: 18px;
-      margin-top: 20px;
-    }
-
-    .ship-card {
-      background: #060e1d;
-      border: 1px solid var(--nav-blue);
-      padding: 16px;
-      text-align: center;
-      cursor: pointer;
-      position: relative;
-      transition: all 0.25s ease;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      gap: 10px;
-    }
-
-    .ship-card:hover {
-      border-color: var(--nav-cyan);
-      box-shadow: 0 0 20px rgba(124, 232, 255, 0.3);
-      transform: translateY(-3px);
-    }
-
-    .ship-card.active {
-      border-color: var(--nav-gold);
-      box-shadow: 0 0 25px rgba(226, 168, 75, 0.4);
-      background: #09152b;
-    }
-
-    .ship-preview-box {
-      width: 80px;
-      height: 80px;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      position: relative;
-      background: radial-gradient(circle, rgba(124, 232, 255, 0.1) 0%, transparent 70%);
-      border-radius: 50%;
-    }
-
-    .ship-preview-svg {
-      width: 52px;
-      height: 52px;
-      transition: transform 0.3s ease;
-      filter: drop-shadow(0 0 10px var(--preview-glow));
-    }
-
-    .ship-card:hover .ship-preview-svg {
-      transform: scale(1.15) rotate(5deg);
-    }
-
-    .ship-title {
-      font-family: var(--title-font);
-      font-size: 14px;
-      font-weight: 700;
-      color: #fff;
-      letter-spacing: 1px;
-    }
-
-    .ship-stats {
-      font-size: 10px;
-      color: var(--text-muted);
-      width: 100%;
-      text-align: left;
-      display: flex;
-      flex-direction: column;
-      gap: 3px;
-      border-top: 1px dashed rgba(124, 232, 255, 0.15);
-      padding-top: 8px;
-    }
-
-    .ship-stat-row {
-      display: flex;
-      justify-content: space-between;
-    }
-
-    .ship-btn-equip {
-      width: 100%;
-      padding: 7px;
-      background: rgba(14, 28, 54, 0.8);
-      border: 1px solid var(--nav-blue);
-      color: var(--nav-cyan);
-      font-family: var(--hud-font);
-      font-size: 11px;
-      letter-spacing: 1.5px;
-      font-weight: 700;
-      margin-top: 4px;
-      transition: all 0.2s;
-    }
-
-    .ship-card.active .ship-btn-equip {
-      background: var(--nav-gold);
-      color: #02050e;
-      border-color: var(--nav-gold);
-      box-shadow: 0 0 10px var(--nav-gold);
-    }
-
-    /* =========================================================
-       IN-TERMINAL HOLO-DECK (BUILT-IN GAME PLAYER THEATER)
-       ========================================================= */
-    #holodeckModal {
-      padding: 10px;
-      z-index: 9999995;
-    }
-
-    .holodeck-bezel {
-      background: #040916;
-      border: 1.5px solid var(--nav-cyan);
-      box-shadow: 0 0 45px rgba(124, 232, 255, 0.35);
-      width: 95vw;
-      max-width: 1300px;
-      height: 90vh;
-      display: flex;
-      flex-direction: column;
-      position: relative;
-    }
-
-    .holodeck-bar {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      padding: 10px 18px;
-      background: #020610;
-      border-bottom: 1px solid var(--panel-border);
-      gap: 12px;
-      flex-wrap: wrap;
-    }
-
-    .holodeck-title {
-      font-family: var(--title-font);
-      font-size: 16px;
-      color: var(--nav-cyan);
-      display: flex;
-      align-items: center;
-      gap: 10px;
-    }
-
-    .holodeck-actions {
-      display: flex;
-      gap: 8px;
-    }
-
-    .holodeck-screen {
-      flex: 1;
-      width: 100%;
-      position: relative;
-      background: #000;
-    }
-
-    #holodeckFrame {
-      width: 100%;
-      height: 100%;
-      border: none;
-      display: block;
-    }
-
-    /* Meteor Defense Elements */
-    #meteorContainer {
-      position: fixed;
-      inset: 0;
-      width: 100vw;
-      height: 100vh;
-      pointer-events: none;
-      z-index: 999980;
-      overflow: hidden;
-    }
-
-    .meteor {
-      position: absolute;
-      pointer-events: auto;
-      cursor: crosshair;
-      filter: drop-shadow(0 0 10px var(--nav-red));
-    }
-
-    @media (max-width: 768px) {
-      .hero-box { text-align: center; justify-content: center; }
-      .search-wrapper { min-width: 100%; }
-      .rocket-cursor { display: none !important; }
-    }
-  </style>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#090714">
+<meta name="description" content="Explore free browser games with Astro on DarkPlay.">
+<title>DarkPlay | Cosmic Arcade</title>
+
+<style>
+:root {
+  color-scheme: dark;
+  --purple: #b78aff;
+  --cyan: #78f4ff;
+  --pink: #ff77bf;
+  --panel: rgba(22, 17, 42, .9);
+}
+
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  background: #090714;
+  color: #fff;
+  font-family: Arial, sans-serif;
+  min-height: 100vh;
+}
+
+button, input, a { font: inherit; }
+button { cursor: pointer; }
+a { color: inherit; }
+
+#space {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+
+header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+  padding: 16px 6%;
+  background: rgba(10, 8, 22, .92);
+  border-bottom: 1px solid #41305d;
+}
+
+.logo {
+  font-size: 25px;
+  font-weight: 900;
+  letter-spacing: 2px;
+  color: var(--purple);
+}
+
+.logo span { color: white; }
+
+.controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.control, .warp, .more, .ship {
+  border: 1px solid #7651aa;
+  color: white;
+  background: #211937;
+  border-radius: 12px;
+  padding: 10px 13px;
+  font-weight: bold;
+  transition: transform .2s, box-shadow .2s;
+}
+
+.control:hover, .warp:hover, .more:hover, .ship:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 0 18px #9b5cf6;
+}
+
+#rank {
+  color: #ffe08b;
+  font-size: 14px;
+  font-weight: bold;
+}
+
+.hero {
+  text-align: center;
+  padding: 38px 20px 15px;
+  background: radial-gradient(ellipse at top, #372053aa, transparent 72%);
+}
+
+.astro {
+  display: inline-block;
+  border: 0;
+  background: transparent;
+  font-size: 75px;
+  animation: float 4s ease-in-out infinite;
+}
+
+@keyframes float {
+  50% { transform: translateY(-10px); }
+}
+
+#astroMessage {
+  color: #ded1ff;
+  font-size: 14px;
+  min-height: 20px;
+}
+
+h1 {
+  margin: 12px 0;
+  font-size: clamp(30px, 5vw, 54px);
+  letter-spacing: 1px;
+}
+
+h1 span {
+  color: var(--purple);
+  text-shadow: 0 0 22px #974dff;
+}
+
+.hero p { color: #c7bed9; }
+
+.search-row {
+  display: flex;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 10px;
+  max-width: 720px;
+  margin: 22px auto;
+}
+
+#search {
+  flex: 1;
+  min-width: 230px;
+  padding: 14px;
+  border: 1px solid #72509e;
+  border-radius: 12px;
+  background: #171324;
+  color: white;
+}
+
+.warp {
+  background: linear-gradient(120deg, #8838d5, #e84c9a);
+}
+
+.planet-row {
+  display: flex;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 16px;
+  padding: 20px;
+}
+
+.planet {
+  background: transparent;
+  color: #ddd5f0;
+  border: 0;
+  min-width: 75px;
+  padding: 6px;
+  font-size: 13px;
+  font-weight: bold;
+}
+
+.orb {
+  display: block;
+  width: 48px;
+  height: 48px;
+  margin: 0 auto 9px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 30% 25%, #fff, var(--color), #171020);
+  box-shadow: 0 0 18px var(--color);
+  transition: transform .2s, box-shadow .2s;
+}
+
+.planet:hover .orb,
+.planet.active .orb {
+  transform: scale(1.15);
+  box-shadow: 0 0 28px var(--color);
+}
+
+.planet.active { color: white; }
+
+main {
+  max-width: 1200px;
+  margin: auto;
+  padding: 20px;
+}
+
+.section-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+}
+
+#status { color: #c6b5e2; }
+
+.games {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
+  gap: 18px;
+}
+
+.game {
+  overflow: hidden;
+  border: 1px solid #41305d;
+  border-radius: 14px;
+  background: var(--panel);
+  transition: transform .2s, border-color .2s;
+}
+
+.game:hover {
+  transform: translateY(-5px);
+  border-color: var(--cyan);
+}
+
+.game img {
+  display: block;
+  width: 100%;
+  height: 135px;
+  object-fit: cover;
+  background: #211833;
+}
+
+.game-info { padding: 13px; }
+.game h3 { margin: 0 0 7px; font-size: 15px; }
+.game p { color: #b9abc9; font-size: 12px; }
+
+.game-actions {
+  display: flex;
+  gap: 6px;
+}
+
+.play {
+  flex: 1;
+  text-align: center;
+  background: #8746d8;
+  color: white;
+  padding: 9px;
+  border-radius: 8px;
+  text-decoration: none;
+  font-weight: bold;
+}
+
+.favorite {
+  color: #fff;
+  background: #2c2140;
+  border: 1px solid #705192;
+  border-radius: 8px;
+  padding: 7px 10px;
+  font-size: 18px;
+}
+
+.favorite.selected { color: #ff87bd; }
+
+.more-wrap { text-align: center; margin-top: 26px; }
+
+footer {
+  margin-top: 50px;
+  padding: 30px;
+  text-align: center;
+  border-top: 1px solid #41305d;
+  color: #b9abc9;
+}
+
+dialog {
+  background: #171126;
+  color: white;
+  border: 1px solid #9b5cf6;
+  border-radius: 16px;
+  max-width: 450px;
+  width: 90%;
+}
+
+dialog::backdrop { background: #000b; }
+
+.ship-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin: 20px 0;
+}
+
+#rocket {
+  display: none;
+  position: fixed;
+  z-index: 9999;
+  pointer-events: none;
+  font-size: 28px;
+  line-height: 1;
+  transform: translate(-50%, -50%);
+}
+
+.particle {
+  position: fixed;
+  z-index: 9998;
+  pointer-events: none;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--particle, orange);
+  box-shadow: 0 0 10px var(--particle, orange);
+  animation: fade .6s forwards;
+}
+
+@keyframes fade {
+  to {
+    opacity: 0;
+    transform: translate(var(--dx, 0px), var(--dy, 0px)) scale(.2);
+  }
+}
+
+.meteor {
+  position: fixed;
+  top: -60px;
+  z-index: 500;
+  border: 0;
+  background: transparent;
+  font-size: 40px;
+  animation: fall 6s linear forwards;
+}
+
+@keyframes fall {
+  to { transform: translateY(calc(100vh + 100px)) rotate(360deg); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: .01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: .01ms !important;
+  }
+}
+
+@media (max-width: 500px) {
+  .games { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .game img { height: 110px; }
+}
+</style>
 </head>
+
 <body>
 
-  <!-- Background Galaxy Canvas -->
-  <canvas id="spaceCanvas"></canvas>
-  <div id="meteorContainer"></div>
+<canvas id="space" aria-hidden="true"></canvas>
+<div id="rocket" aria-hidden="true">🚀</div>
 
-  <!-- Realtime Fighter Cursor -->
-  <div id="rocketCursor" class="rocket-cursor">
-    <div class="cursor-crosshair"></div>
-    <div id="shipSvgContainer" style="width:100%;height:100%;"></div>
+<header>
+  <div class="logo">DARK<span>PLAY</span></div>
+
+  <div class="controls">
+    <span id="rank">Space Cadet · 0 XP</span>
+    <button class="control" id="soundButton" type="button">🔇 Sound off</button>
+    <button class="control" id="defenseButton" type="button">☄️ Defense off</button>
+    <button class="control" id="hangarButton" type="button">🛸 Hangar</button>
+  </div>
+</header>
+
+<section class="hero">
+  <button class="astro" id="astro" type="button" aria-label="Talk to Astro">👨‍🚀</button>
+  <div id="astroMessage">Astro: Ready to explore, Captain?</div>
+
+  <h1>PLAY <span>WITHOUT LIMITS.</span></h1>
+  <p>Explore free browser games across the galaxy.</p>
+
+  <div class="search-row">
+    <input id="search" type="search" placeholder="Search loaded games..." aria-label="Search games">
+    <button class="warp" id="warpButton" type="button">⚡ WARP DRIVE</button>
+  </div>
+</section>
+
+<nav class="planet-row" aria-label="Game categories">
+  <button class="planet active" data-filter="All" type="button">
+    <span class="orb" style="--color:#28d6ff"></span>All games
+  </button>
+  <button class="planet" data-filter="Horror" type="button">
+    <span class="orb" style="--color:#ff477e"></span>Horror
+  </button>
+  <button class="planet" data-filter="Action" type="button">
+    <span class="orb" style="--color:#a45bff"></span>Action
+  </button>
+  <button class="planet" data-filter="Racing" type="button">
+    <span class="orb" style="--color:#ff9b36"></span>Racing
+  </button>
+  <button class="planet" data-filter="Puzzle" type="button">
+    <span class="orb" style="--color:#5ce4a5"></span>Puzzle
+  </button>
+  <button class="planet" data-filter="Favorites" type="button">
+    <span class="orb" style="--color:#ff79c5"></span>Favorites
+  </button>
+  <button class="planet" data-filter="Recent" type="button">
+    <span class="orb" style="--color:#92a0ff"></span>Recent
+  </button>
+</nav>
+
+<main>
+  <div class="section-head">
+    <h2 id="sectionTitle">Cosmic Catalog</h2>
+    <span id="status" aria-live="polite">Loading games...</span>
   </div>
 
-  <!-- Header -->
-  <header>
-    <div class="nav-status-block">
-      <a href="#" class="nav-brand">DARKPLAY <span>// NAVCOM</span></a>
-      <div class="nav-sub">OUTER SYSTEM // SPIRAL SECTOR TERMINAL</div>
-    </div>
-    <div class="header-panel">
-      <div class="xp-badge">
-        <span class="xp-rank" id="rankDisplay">CADET 🪖</span>
-        <div class="xp-bar-wrap"><div class="xp-bar-fill" id="xpBarFill"></div></div>
-        <span id="xpDisplay" style="color:var(--nav-cyan);font-weight:700">0 XP</span>
-      </div>
-      <button class="btn-hud btn-defense" id="defenseToggle" onclick="toggleDefense()">☄️ P-DEFENSE: <span id="defenseStatus">OFF</span></button>
-      <button class="btn-hud" onclick="openHangar()">🛸 DRYDOCK HANGAR</button>
-      <button class="btn-hud" id="audioToggle" onclick="toggleAudio()">🔊 COMMS</button>
-    </div>
-  </header>
+  <p>Search and categories cover games loaded so far.</p>
+  <div class="games" id="gameGrid"></div>
 
-  <!-- Starmap Coordinate Header -->
-  <div class="starmap-header">
-    <div class="starmap-title">✦ SECTOR STARCHART // CHARTED DESTINATIONS ✦</div>
-    <div class="starmap-coords">SYS-GRID: 884-AX // SPIRAL ORBIT VORTEX</div>
+  <div class="more-wrap">
+    <button class="more" id="loadMore" type="button">Load more games</button>
   </div>
+</main>
 
-  <!-- Planetary Destinations / Orbital Selector Bar -->
-  <section class="planet-system">
-    <div class="planets-row" id="planetBar">
-      <button class="planet-btn active" onclick="switchPlanet('All', this)">
-        <div class="planet-reticle"></div>
-        <div class="planet-orb p-all"></div>
-        <div class="planet-info"><span class="planet-code">SEC-01</span><span class="planet-name">All Stars</span></div>
-      </button>
-      <button class="planet-btn" onclick="switchPlanet('Horror', this)">
-        <div class="planet-reticle"></div>
-        <div class="planet-orb p-horror"></div>
-        <div class="planet-info"><span class="planet-code">SEC-02</span><span class="planet-name">Horror 👻</span></div>
-      </button>
-      <button class="planet-btn" onclick="switchPlanet('Action', this)">
-        <div class="planet-reticle"></div>
-        <div class="planet-orb p-action"></div>
-        <div class="planet-info"><span class="planet-code">SEC-03</span><span class="planet-name">Action ⚔️</span></div>
-      </button>
-      <button class="planet-btn" onclick="switchPlanet('Racing', this)">
-        <div class="planet-reticle"></div>
-        <div class="planet-orb p-racing"></div>
-        <div class="planet-info"><span class="planet-code">SEC-04</span><span class="planet-name">Racing 🏎️</span></div>
-      </button>
-      <button class="planet-btn" onclick="switchPlanet('Shooting', this)">
-        <div class="planet-reticle"></div>
-        <div class="planet-orb p-shooting"></div>
-        <div class="planet-info"><span class="planet-code">SEC-05</span><span class="planet-name">Shooting 🎯</span></div>
-      </button>
-      <button class="planet-btn" onclick="switchPlanet('Arcade', this)">
-        <div class="planet-reticle"></div>
-        <div class="planet-orb p-arcade"></div>
-        <div class="planet-info"><span class="planet-code">SEC-06</span><span class="planet-name">Arcade 👾</span></div>
-      </button>
-      <button class="planet-btn" onclick="showPlanetFavorites(this)">
-        <div class="planet-reticle"></div>
-        <div class="planet-orb p-favs"></div>
-        <div class="planet-info"><span class="planet-code">SEC-07</span><span class="planet-name">Favorites ❤️</span></div>
-      </button>
-    </div>
-  </section>
+<footer>
+  <strong>DarkPlay</strong> · Explore with Astro 🚀
+  <p>Games are provided by third-party developers and services.</p>
+</footer>
 
-  <!-- Autopilot Query / Search Bar -->
-  <section class="hero">
-    <div class="hero-box">
-      <div class="hero-text">
-        <div class="hero-status">AUTOPILOT // INBOUND TO KESTREL SPIRAL CORE</div>
-        <h1>EXPLORE <span>50+ VERIFIED DESTINATIONS</span></h1>
-        <div class="action-row">
-          <div class="search-wrapper">
-            <span class="search-prompt">&gt;</span>
-            <input type="text" id="searchInput" placeholder="SEARCH CATALOG FREQUENCIES (SLOPE, MOTO, FNAF)..." />
-          </div>
-          <button class="btn-warp" onclick="triggerWarpDrive()">⚡ RANDOM WARP JUMP</button>
-        </div>
-      </div>
-      <div class="mascot-wrap" onclick="cheerMascot()">
-        <div class="mascot-header"><span>[AI COMMS]</span><span>ONLINE</span></div>
-        <div class="mascot-speech" id="mascotText">"Astro: Spiral vortex mapped, Captain. Standing by."</div>
-      </div>
-    </div>
-  </section>
-
-  <!-- Catalog Section -->
-  <main id="games">
-    <div class="section-head">
-      <h2 id="sectionTitle">Cosmic Catalog</h2>
-      <span class="game-count" id="countDisplay">Scanning universe...</span>
-    </div>
-    <div class="games" id="gameGrid"></div>
-  </main>
-
-  <!-- Bottom HUD Ticker -->
-  <footer class="hud-ticker">
-    <div class="hud-ticker-left">CLICK A DESTINATION • [1-7] ORBIT SELECT • [W] WARP JUMP</div>
-    <div class="hud-ticker-right">DARKPLAY ARCADE // MISSION CONTROL ARCHIVE</div>
-  </footer>
-
-  <!-- =========================================================
-       SUPER COOL DRYDOCK HANGAR MODAL
-       ========================================================= -->
-  <div class="cosmic-modal" id="hangarModal">
-    <div class="modal-box">
-      <button class="modal-close" onclick="closeHangar()">✕</button>
-      <h2 style="font-family:var(--title-font);margin-top:0;color:var(--nav-cyan)">🛸 DRYDOCK // TACTICAL STARFIGHTER HANGAR</h2>
-      <p style="color:var(--text-muted);font-size:12px">Select your combat vessel cursor and tactical plasma drive exhaust:</p>
-      <div class="hangar-grid" id="hangarGrid"></div>
-    </div>
+<dialog id="hangar">
+  <h2>🛸 Ship Hangar</h2>
+  <p>Choose your cursor. Solar Striker unlocks at 400 XP.</p>
+  <div class="ship-list">
+    <button class="ship" data-ship="🚀" type="button">🚀 Pioneer</button>
+    <button class="ship" data-ship="🛸" type="button">🛸 Saucer</button>
+    <button class="ship" data-ship="✈️" type="button">✈️ Phantom</button>
+    <button class="ship" data-ship="🌟" type="button">🌟 Solar Striker</button>
   </div>
+  <button class="control" id="closeHangar" type="button">Close</button>
+</dialog>
 
-  <!-- =========================================================
-       IN-TERMINAL HOLO-DECK THEATER MODAL
-       ========================================================= -->
-  <div class="cosmic-modal" id="holodeckModal">
-    <div class="holodeck-bezel">
-      <div class="holodeck-bar">
-        <div class="holodeck-title">
-          <span style="color:#22c55e;">● RUNNING:</span>
-          <span id="holoGameTitle" style="color:#ffffff;font-weight:700;">MISSION</span>
-          <span id="holoCategory" style="font-size:11px;color:var(--nav-gold);background:rgba(226,168,75,0.15);padding:2px 8px;border:1px solid var(--nav-gold)">TACTICAL</span>
-        </div>
-        <div class="holodeck-actions">
-          <button class="btn-hud" onclick="toggleHolodeckFullscreen()">⛶ FULLSCREEN</button>
-          <button class="btn-hud" onclick="openGameNewTab()">↗ DETACH TAB</button>
-          <button class="btn-hud" onclick="reloadHolodeck()">↺ RELOAD</button>
-          <button class="btn-hud" style="color:var(--nav-red);border-color:var(--nav-red)" onclick="closeHolodeck()">✕ TERMINATE</button>
-        </div>
-      </div>
-      <div class="holodeck-screen">
-        <iframe id="holodeckFrame" src="" allowfullscreen allow="autoplay; gamepad; accelerometer; gyroscope; encrypted-media"></iframe>
-      </div>
-    </div>
-  </div>
+<script>
+/* ---------- Storage ---------- */
+function readStorage(key, fallback) {
+  try {
+    const value = localStorage.getItem(key);
+    return value === null ? fallback : JSON.parse(value);
+  } catch {
+    return fallback;
+  }
+}
 
-  <script>
-    /* =========================================================================
-       SYNTHETIC SOUND SYNTHESIZER
-       ========================================================================= */
-    const CosmicAudio = {
-      ctx: null,
-      enabled: true,
-      lastHover: 0,
-      init() {
-        if (!this.ctx) this.ctx = new (window.AudioContext || window.webkitAudioContext)();
-        if (this.ctx.state === 'suspended') this.ctx.resume();
-      },
-      hoverCard() {
-        if (!this.enabled) return;
-        const n = Date.now();
-        if (n - this.lastHover < 90) return;
-        this.lastHover = n;
-        this.init();
-        const o = this.ctx.createOscillator(), g = this.ctx.createGain();
-        o.type = 'sine';
-        o.frequency.setValueAtTime(1200, this.ctx.currentTime);
-        o.frequency.exponentialRampToValueAtTime(1600, this.ctx.currentTime + 0.03);
-        g.gain.setValueAtTime(0.02, this.ctx.currentTime);
-        g.gain.linearRampToValueAtTime(0.001, this.ctx.currentTime + 0.03);
-        o.connect(g); g.connect(this.ctx.destination);
-        o.start(); o.stop(this.ctx.currentTime + 0.03);
-      },
-      explosion() {
-        if (!this.enabled) return;
-        this.init();
-        const s = this.ctx.createOscillator(), g = this.ctx.createGain();
-        s.type = 'triangle';
-        s.frequency.setValueAtTime(120, this.ctx.currentTime);
-        s.frequency.exponentialRampToValueAtTime(25, this.ctx.currentTime + 0.28);
-        g.gain.setValueAtTime(0.2, this.ctx.currentTime);
-        g.gain.linearRampToValueAtTime(0.01, this.ctx.currentTime + 0.28);
-        s.connect(g); g.connect(this.ctx.destination);
-        s.start(); s.stop(this.ctx.currentTime + 0.28);
-      },
-      meteorBlast() {
-        if (!this.enabled) return;
-        this.init();
-        const o = this.ctx.createOscillator(), g = this.ctx.createGain();
-        o.type = 'square';
-        o.frequency.setValueAtTime(260, this.ctx.currentTime);
-        o.frequency.exponentialRampToValueAtTime(45, this.ctx.currentTime + 0.2);
-        g.gain.setValueAtTime(0.2, this.ctx.currentTime);
-        g.gain.linearRampToValueAtTime(0.01, this.ctx.currentTime + 0.2);
-        o.connect(g); g.connect(this.ctx.destination);
-        o.start(); o.stop(this.ctx.currentTime + 0.2);
-      },
-      planetSector() {
-        if (!this.enabled) return;
-        this.init();
-        const t = this.ctx.currentTime, o = this.ctx.createOscillator(), g = this.ctx.createGain();
-        o.type = 'sine';
-        o.frequency.setValueAtTime(480, t);
-        o.frequency.exponentialRampToValueAtTime(860, t + 0.15);
-        g.gain.setValueAtTime(0.12, t);
-        g.gain.linearRampToValueAtTime(0.01, t + 0.15);
-        o.connect(g); g.connect(this.ctx.destination);
-        o.start(); o.stop(t + 0.15);
-      },
-      astroChirp() {
-        if (!this.enabled) return;
-        this.init();
-        const t = this.ctx.currentTime, o = this.ctx.createOscillator(), g = this.ctx.createGain();
-        o.type = 'sine';
-        o.frequency.setValueAtTime(700, t);
-        o.frequency.setValueAtTime(1100, t + 0.08);
-        g.gain.setValueAtTime(0.12, t);
-        g.gain.linearRampToValueAtTime(0.01, t + 0.2);
-        o.connect(g); g.connect(this.ctx.destination);
-        o.start(); o.stop(t + 0.2);
-      },
-      warpDrive() {
-        if (!this.enabled) return;
-        this.init();
-        const t = this.ctx.currentTime, o1 = this.ctx.createOscillator(), g = this.ctx.createGain();
-        o1.type = 'sawtooth';
-        o1.frequency.setValueAtTime(80, t);
-        o1.frequency.exponentialRampToValueAtTime(1200, t + 1.2);
-        g.gain.setValueAtTime(0.05, t);
-        g.gain.linearRampToValueAtTime(0.25, t + 0.9);
-        g.gain.linearRampToValueAtTime(0.01, t + 1.2);
-        o1.connect(g); g.connect(this.ctx.destination);
-        o1.start(); o1.stop(t + 1.2);
-      },
-      equipShip() {
-        if (!this.enabled) return;
-        this.init();
-        const t = this.ctx.currentTime, o = this.ctx.createOscillator(), g = this.ctx.createGain();
-        o.type = 'triangle';
-        o.frequency.setValueAtTime(280, t);
-        o.frequency.exponentialRampToValueAtTime(950, t + 0.2);
-        g.gain.setValueAtTime(0.25, t);
-        g.gain.linearRampToValueAtTime(0.01, t + 0.2);
-        o.connect(g); g.connect(this.ctx.destination);
-        o.start(); o.stop(t + 0.2);
-      },
-      uiClick() {
-        if (!this.enabled) return;
-        this.init();
-        const o = this.ctx.createOscillator(), g = this.ctx.createGain();
-        o.type = 'sine';
-        o.frequency.setValueAtTime(550, this.ctx.currentTime);
-        o.frequency.linearRampToValueAtTime(300, this.ctx.currentTime + 0.04);
-        g.gain.setValueAtTime(0.09, this.ctx.currentTime);
-        g.gain.linearRampToValueAtTime(0.01, this.ctx.currentTime + 0.04);
-        o.connect(g); g.connect(this.ctx.destination);
-        o.start(); o.stop(this.ctx.currentTime + 0.04);
-      }
+function writeStorage(key, value) {
+  try { localStorage.setItem(key, JSON.stringify(value)); }
+  catch { /* The site still works if storage is unavailable. */ }
+}
+
+let xp = Number(readStorage("darkplay_xp_v2", 0)) || 0;
+let favorites = readStorage("darkplay_favorites_v2", []);
+let recent = readStorage("darkplay_recent_v2", []);
+let activeShip = readStorage("darkplay_ship_v2", "🚀");
+
+if (!Array.isArray(favorites)) favorites = [];
+if (!Array.isArray(recent)) recent = [];
+
+function updateRank() {
+  let title = "Space Cadet";
+  if (xp >= 100) title = "Star Scout";
+  if (xp >= 400) title = "Void Pilot";
+  if (xp >= 900) title = "Cosmic Commander";
+  if (xp >= 2000) title = "Galactic Overlord";
+  document.getElementById("rank").textContent = `${title} · ${xp} XP`;
+}
+
+function addXP(amount) {
+  xp += amount;
+  writeStorage("darkplay_xp_v2", xp);
+  updateRank();
+}
+updateRank();
+
+/* ---------- Sound effects: off until enabled ---------- */
+let soundOn = false;
+let audioContext;
+
+function sound(kind) {
+  if (!soundOn) return;
+
+  try {
+    const AudioClass = window.AudioContext || window.webkitAudioContext;
+    if (!AudioClass) return;
+
+    audioContext ||= new AudioClass();
+    if (audioContext.state === "suspended") audioContext.resume();
+
+    const sounds = {
+      planet: [650, 300, .15, "sine"],
+      boom: [140, 35, .25, "sawtooth"],
+      warp: [100, 1000, .7, "sine"],
+      launch: [450, 900, .22, "triangle"],
+      ship: [350, 750, .18, "square"],
+      favorite: [700, 1100, .15, "sine"]
     };
 
-    function toggleAudio() {
-      CosmicAudio.enabled = !CosmicAudio.enabled;
-      document.getElementById('audioToggle').innerText = CosmicAudio.enabled ? '🔊 COMMS' : '🔇 MUTED';
-      if (CosmicAudio.enabled) CosmicAudio.uiClick();
+    const [start, end, duration, wave] = sounds[kind] || sounds.planet;
+    const oscillator = audioContext.createOscillator();
+    const gain = audioContext.createGain();
+    const now = audioContext.currentTime;
+
+    oscillator.type = wave;
+    oscillator.frequency.setValueAtTime(start, now);
+    oscillator.frequency.exponentialRampToValueAtTime(end, now + duration);
+    gain.gain.setValueAtTime(.0001, now);
+    gain.gain.exponentialRampToValueAtTime(.035, now + .01);
+    gain.gain.exponentialRampToValueAtTime(.0001, now + duration);
+
+    oscillator.connect(gain);
+    gain.connect(audioContext.destination);
+    oscillator.start(now);
+    oscillator.stop(now + duration + .02);
+  } catch (error) {
+    console.warn("Sound unavailable", error);
+  }
+}
+
+document.getElementById("soundButton").addEventListener("click", function () {
+  soundOn = !soundOn;
+  this.textContent = soundOn ? "🔊 Sound on" : "🔇 Sound off";
+  this.setAttribute("aria-pressed", String(soundOn));
+  if (soundOn) sound("ship");
+});
+
+/* ---------- Galaxy ---------- */
+const canvas = document.getElementById("space");
+const context = canvas.getContext("2d");
+const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)");
+let stars = [];
+let warpUntil = 0;
+
+function resizeSpace() {
+  canvas.width = window.innerWidth;
+  canvas.height = window.innerHeight;
+  const count = Math.min(150, Math.floor(canvas.width * canvas.height / 7000));
+  stars = Array.from({ length: count }, () => ({
+    x: Math.random() * canvas.width,
+    y: Math.random() * canvas.height,
+    size: Math.random() * 1.7 + .4,
+    speed: Math.random() * .35 + .1
+  }));
+}
+
+function drawSpace() {
+  context.clearRect(0, 0, canvas.width, canvas.height);
+  const warping = Date.now() < warpUntil;
+
+  for (const star of stars) {
+    if (!reducedMotion.matches) {
+      star.y += star.speed * (warping ? 15 : 1);
+      if (star.y > canvas.height) star.y = 0;
     }
-
-    /* =========================================================================
-       DYNAMIC SWIRLING SPIRAL GALAXY CANVAS
-       ========================================================================= */
-    const canvas = document.getElementById('spaceCanvas'), ctx = canvas.getContext('2d');
-    let width, height, mouseParallaxX = 0, mouseParallaxY = 0;
-    let isWarping = false, warpSpeedMultiplier = 1, galaxyRotation = 0;
-    let galaxyStars = [], backgroundStars = [];
-    const GALAXY_STAR_COUNT = 2200;
-    const NUM_ARMS = 2;
-    const ARM_SPREAD = 0.52;
-    const TILT_ANGLE = -0.52;
-    const SQUASH_Y = 0.54;
-
-    function resizeCanvas() {
-      width = window.innerWidth;
-      height = window.innerHeight;
-      canvas.width = width;
-      canvas.height = height;
-      buildGalaxy();
+    context.fillStyle = "#c9b3ff";
+    if (warping && !reducedMotion.matches) {
+      context.fillRect(star.x, star.y, star.size, 25);
+    } else {
+      context.fillRect(star.x, star.y, star.size, star.size);
     }
+  }
 
-    function buildGalaxy() {
-      galaxyStars = [];
-      backgroundStars = [];
-      const numBg = Math.floor(width * height / 4500);
-      for (let i = 0; i < numBg; i++) {
-        backgroundStars.push({
-          x: Math.random() * width,
-          y: Math.random() * height,
-          size: Math.random() * 1.5 + 0.3,
-          alpha: Math.random() * 0.7 + 0.2,
-          speed: Math.random() * 0.2 + 0.05
-        });
-      }
+  requestAnimationFrame(drawSpace);
+}
 
-      const maxRadius = Math.min(width, height) * 0.72;
-      const palette = ['#ffffff', '#bde8ff', '#7cc4ff', '#3b82f6', '#2563eb', '#8b5cf6', '#a855f7', '#c084fc', '#6b21a8'];
-      
-      for (let i = 0; i < GALAXY_STAR_COUNT; i++) {
-        const r = Math.pow(Math.random(), 1.7) * maxRadius;
-        const armIndex = i % NUM_ARMS;
-        const armAngle = (armIndex * (Math.PI * 2)) / NUM_ARMS;
-        const spiralAngle = 3.2 * Math.log(1 + r / 40);
-        const scatter = (Math.random() - 0.5) * ARM_SPREAD * (1 + r / 120);
-        const theta = armAngle + spiralAngle + scatter;
+window.addEventListener("resize", resizeSpace);
+resizeSpace();
+drawSpace();
 
-        let color;
-        const normR = r / maxRadius;
-        if (normR < 0.12) color = palette[Math.floor(Math.random() * 3)];
-        else if (normR < 0.45) color = palette[Math.floor(Math.random() * 5) + 2];
-        else color = palette[Math.floor(Math.random() * 4) + 5];
+/* ---------- Rocket cursor and particles ---------- */
+const rocket = document.getElementById("rocket");
+const finePointer = matchMedia("(pointer: fine)");
+let lastFlame = 0;
 
-        galaxyStars.push({
-          r: r,
-          theta: theta,
-          size: Math.random() * 1.8 + 0.4,
-          alpha: Math.random() * 0.7 + 0.3,
-          color: color,
-          speedModifier: (1 / (1 + r * 0.005))
-        });
-      }
+function particle(x, y, color, dx, dy) {
+  const dot = document.createElement("div");
+  dot.className = "particle";
+  dot.style.left = x + "px";
+  dot.style.top = y + "px";
+  dot.style.setProperty("--particle", color);
+  dot.style.setProperty("--dx", dx + "px");
+  dot.style.setProperty("--dy", dy + "px");
+  document.body.appendChild(dot);
+  setTimeout(() => dot.remove(), 600);
+}
+
+function explosion(x, y) {
+  if (reducedMotion.matches) return;
+  const colors = ["#ffb347", "#ff77bf", "#78f4ff", "#b78aff"];
+  for (let i = 0; i < 12; i++) {
+    const angle = i * Math.PI * 2 / 12;
+    particle(x, y, colors[i % colors.length],
+      Math.cos(angle) * 45, Math.sin(angle) * 45);
+  }
+}
+
+rocket.textContent = activeShip;
+
+window.addEventListener("pointermove", event => {
+  if (!finePointer.matches || event.pointerType === "touch") return;
+  rocket.style.display = "block";
+  rocket.style.left = event.clientX + "px";
+  rocket.style.top = event.clientY + "px";
+
+  if (!reducedMotion.matches && Date.now() - lastFlame > 70) {
+    particle(event.clientX - 12, event.clientY + 12, "#ff9b36", -8, 12);
+    lastFlame = Date.now();
+  }
+});
+
+document.addEventListener("pointerleave", () => {
+  rocket.style.display = "none";
+});
+
+document.addEventListener("click", event => {
+  if (event.detail === 0) return;
+  explosion(event.clientX, event.clientY);
+});
+
+/* ---------- Hangar ---------- */
+const hangar = document.getElementById("hangar");
+
+document.getElementById("hangarButton").addEventListener("click", () => {
+  sound("ship");
+  hangar.showModal();
+});
+
+document.getElementById("closeHangar").addEventListener("click", () => hangar.close());
+
+document.querySelectorAll("[data-ship]").forEach(button => {
+  button.addEventListener("click", () => {
+    if (button.dataset.ship === "🌟" && xp < 400) {
+      document.getElementById("astroMessage").textContent =
+        "Astro: Earn 400 XP to unlock Solar Striker!";
+      hangar.close();
+      return;
     }
+    activeShip = button.dataset.ship;
+    rocket.textContent = activeShip;
+    writeStorage("darkplay_ship_v2", activeShip);
+    sound("ship");
+  });
+});
 
-    function drawSpace() {
-      ctx.clearRect(0, 0, width, height);
-      const bg = ctx.createRadialGradient(width * 0.5, height * 0.42, 50, width * 0.5, height * 0.5, width * 0.9);
-      bg.addColorStop(0, '#060a1c');
-      bg.addColorStop(0.5, '#030512');
-      bg.addColorStop(1, '#010207');
-      ctx.fillStyle = bg;
-      ctx.fillRect(0, 0, width, height);
+/* ---------- Game catalog ---------- */
+const grid = document.getElementById("gameGrid");
+const status = document.getElementById("status");
+const search = document.getElementById("search");
+const loadMore = document.getElementById("loadMore");
+let games = [];
+let page = 1;
+let currentFilter = "All";
+let loading = false;
 
-      const gx = width * 0.52 + mouseParallaxX * 30;
-      const gy = height * 0.42 + mouseParallaxY * 30;
+function safeURL(value, allowedHosts) {
+  try {
+    const url = new URL(value);
+    return url.protocol === "https:" && allowedHosts.includes(url.hostname)
+      ? url.href : null;
+  } catch {
+    return null;
+  }
+}
 
-      // Additive Nebular Core
-      ctx.save();
-      ctx.globalCompositeOperation = 'screen';
-      const coreGlow = ctx.createRadialGradient(gx, gy, 0, gx, gy, 180);
-      coreGlow.addColorStop(0, 'rgba(255, 255, 255, 0.85)');
-      coreGlow.addColorStop(0.15, 'rgba(124, 232, 255, 0.6)');
-      coreGlow.addColorStop(0.45, 'rgba(59, 130, 246, 0.3)');
-      coreGlow.addColorStop(1, 'transparent');
-      ctx.fillStyle = coreGlow;
-      ctx.beginPath();
-      ctx.arc(gx, gy, 180, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.restore();
+async function fetchGames() {
+  if (loading) return;
+  loading = true;
+  loadMore.disabled = true;
+  status.textContent = "Scanning the galaxy...";
 
-      // Render Field Stars
-      backgroundStars.forEach(s => {
-        s.y += s.speed * warpSpeedMultiplier;
-        if (s.y > height) { s.y = 0; s.x = Math.random() * width; }
-        ctx.fillStyle = '#ffffff';
-        ctx.globalAlpha = s.alpha;
-        if (isWarping) {
-          ctx.strokeStyle = '#7ce8ff';
-          ctx.lineWidth = s.size * 1.5;
-          ctx.beginPath();
-          ctx.moveTo(s.x, s.y);
-          ctx.lineTo(s.x, s.y + s.speed * 40);
-          ctx.stroke();
-        } else {
-          ctx.beginPath();
-          ctx.arc(s.x, s.y, s.size, 0, Math.PI * 2);
-          ctx.fill();
-        }
+  try {
+    const url = `https://gamemonetize.com/feed.php?format=0&num=50&page=${page}`;
+    const response = await fetch(url);
+    if (!response.ok) throw new Error("Feed unavailable");
+    const data = await response.json();
+    if (!Array.isArray(data)) throw new Error("Unexpected feed format");
+
+    const known = new Set(games.map(game => game.id));
+
+    for (const item of data) {
+      const gameURL = safeURL(item.url, ["html5.gamemonetize.co"]);
+      const imageURL = safeURL(item.thumb, ["img.gamemonetize.com"]);
+      const id = String(item.id || item.url || "");
+      if (!gameURL || !id || known.has(id)) continue;
+
+      games.push({
+        id,
+        title: String(item.title || "Untitled game"),
+        category: String(item.category || "Arcade"),
+        tags: String(item.tags || ""),
+        url: gameURL,
+        thumb: imageURL
       });
-
-      galaxyRotation += 0.0012 * warpSpeedMultiplier;
-
-      // Draw Rotating Spiral Disc
-      ctx.save();
-      ctx.translate(gx, gy);
-      ctx.rotate(TILT_ANGLE);
-      ctx.scale(1, SQUASH_Y);
-      galaxyStars.forEach(star => {
-        const currentAngle = star.theta + galaxyRotation * star.speedModifier;
-        const x = Math.cos(currentAngle) * star.r;
-        const y = Math.sin(currentAngle) * star.r;
-        ctx.fillStyle = star.color;
-        ctx.globalAlpha = star.alpha;
-        ctx.beginPath();
-        ctx.arc(x, y, star.size, 0, Math.PI * 2);
-        ctx.fill();
-      });
-      ctx.restore();
-      ctx.globalAlpha = 1;
-      requestAnimationFrame(drawSpace);
+      known.add(id);
     }
 
-    window.addEventListener('resize', resizeCanvas);
-    resizeCanvas();
-    drawSpace();
-
-    /* =========================================================================
-       SUPER COOL SHIPS FLEET & PRECISION CURSOR ENGINE
-       ========================================================================= */
-    const ships = [
-      {
-        id: "viper",
-        name: "VIPER-X INTERCEPTOR",
-        stats: { speed: "Mach 9.4", agility: "Elite", weapon: "Dual Ion Pulse" },
-        glow: "#7ce8ff",
-        trail: ['#7ce8ff', '#3b82f6', '#ffffff'],
-        svg: `<svg viewBox="0 0 44 44" fill="none">
-          <polygon points="22,2 26,16 38,32 30,34 22,26 14,34 6,32 18,16" fill="#081528" stroke="#7ce8ff" stroke-width="1.6"/>
-          <polygon points="22,6 25,18 22,23 19,18" fill="#7ce8ff" opacity="0.6"/>
-          <circle cx="22" cy="14" r="2.2" fill="#ffffff"/>
-          <line x1="22" y1="26" x2="22" y2="34" stroke="#7ce8ff" stroke-width="2"/>
-        </svg>`
-      },
-      {
-        id: "crimson",
-        name: "CRIMSON PHANTOM",
-        stats: { speed: "Mach 11.2", agility: "Apex", weapon: "Plasma Torpedo" },
-        glow: "#e05342",
-        trail: ['#e05342', '#ff8a7a', '#ff2a14'],
-        svg: `<svg viewBox="0 0 44 44" fill="none">
-          <polygon points="22,2 30,12 42,28 32,36 28,26 22,30 16,26 12,36 2,28 14,12" fill="#200806" stroke="#e05342" stroke-width="1.6"/>
-          <circle cx="22" cy="16" r="3" fill="#ff4d36"/>
-          <polygon points="22,6 25,14 19,14" fill="#ffffff"/>
-          <line x1="16" y1="28" x2="14" y2="38" stroke="#e05342" stroke-width="1.5"/>
-          <line x1="28" y1="28" x2="30" y2="38" stroke="#e05342" stroke-width="1.5"/>
-        </svg>`
-      },
-      {
-        id: "reaper",
-        name: "VOID REAPER",
-        stats: { speed: "Hyper-Light", agility: "Unstable", weapon: "Dark Matter Lance" },
-        glow: "#a855f7",
-        trail: ['#c084fc', '#9333ea', '#ffffff'],
-        svg: `<svg viewBox="0 0 44 44" fill="none">
-          <path d="M22 2 L34 18 L42 22 L32 38 L26 28 L22 34 L18 28 L12 38 L2 22 L10 18 Z" fill="#140624" stroke="#c084fc" stroke-width="1.6"/>
-          <circle cx="22" cy="18" r="4" fill="#9333ea" opacity="0.8"/>
-          <circle cx="22" cy="18" r="1.5" fill="#ffffff"/>
-          <polygon points="22,6 24,14 20,14" fill="#c084fc"/>
-        </svg>`
-      },
-      {
-        id: "valkyrie",
-        name: "SOLAR VALKYRIE",
-        stats: { speed: "Mach 8.8", agility: "Heavy", weapon: "Solar Railgun" },
-        glow: "#e2a84b",
-        trail: ['#facc15', '#e2a84b', '#ffedd5'],
-        svg: `<svg viewBox="0 0 44 44" fill="none">
-          <polygon points="22,2 32,14 38,24 38,36 28,30 22,34 16,30 6,36 6,24 12,14" fill="#241705" stroke="#e2a84b" stroke-width="1.6"/>
-          <polygon points="22,6 26,18 22,24 18,18" fill="#e2a84b" opacity="0.8"/>
-          <circle cx="22" cy="14" r="2.5" fill="#ffffff"/>
-          <line x1="22" y1="26" x2="22" y2="36" stroke="#facc15" stroke-width="2"/>
-        </svg>`
-      },
-      {
-        id: "cyber",
-        name: "CYBER SPECTRE",
-        stats: { speed: "Mach 10.5", agility: "Ghost", weapon: "Nanite Disruptor" },
-        glow: "#52e396",
-        trail: ['#52e396', '#22c55e', '#bbf7d0'],
-        svg: `<svg viewBox="0 0 44 44" fill="none">
-          <polygon points="22,2 40,24 28,26 28,38 22,32 16,38 16,26 4,24" fill="#041a10" stroke="#52e396" stroke-width="1.6"/>
-          <line x1="22" y1="2" x2="22" y2="32" stroke="#52e396" stroke-width="1.5"/>
-          <circle cx="22" cy="15" r="3" fill="#22c55e"/>
-          <circle cx="22" cy="15" r="1.5" fill="#ffffff"/>
-        </svg>`
-      },
-      {
-        id: "titan",
-        name: "CHRONO DREADNOUGHT",
-        stats: { speed: "Cruiser", agility: "Tactical", weapon: "Tachyon Beam" },
-        glow: "#38bdf8",
-        trail: ['#38bdf8', '#0284c7', '#ffffff'],
-        svg: `<svg viewBox="0 0 44 44" fill="none">
-          <polygon points="22,2 36,12 36,32 26,38 22,30 18,38 8,32 8,12" fill="#051528" stroke="#38bdf8" stroke-width="1.8"/>
-          <rect x="18" y="12" width="8" height="10" fill="#38bdf8" opacity="0.5"/>
-          <circle cx="22" cy="17" r="2.5" fill="#ffffff"/>
-          <line x1="14" y1="32" x2="14" y2="40" stroke="#38bdf8" stroke-width="2"/>
-          <line x1="30" y1="32" x2="30" y2="40" stroke="#38bdf8" stroke-width="2"/>
-        </svg>`
-      }
-    ];
-
-    let activeShipId = localStorage.getItem('darkplay_ship') || 'viper';
-    const rocket = document.getElementById('rocketCursor');
-    const shipSvgContainer = document.getElementById('shipSvgContainer');
-
-    function applyShip(id) {
-      activeShipId = id;
-      localStorage.setItem('darkplay_ship', id);
-      const s = ships.find(x => x.id === id) || ships[0];
-      shipSvgContainer.innerHTML = s.svg;
-      document.documentElement.style.setProperty('--cursor-glow', s.glow);
-      renderHangar();
+    page++;
+    if (!data.length) {
+      loadMore.hidden = true;
+      status.textContent = "No more games returned by the feed.";
+    } else {
+      renderGames();
     }
+  } catch (error) {
+    status.textContent = "Could not load games. Please try again.";
+    console.error(error);
+  } finally {
+    loading = false;
+    loadMore.disabled = false;
+  }
+}
 
-    function renderHangar() {
-      const g = document.getElementById('hangarGrid');
-      g.innerHTML = ships.map(s => {
-        const isActive = s.id === activeShipId;
-        return `
-          <div class="ship-card ${isActive ? 'active' : ''}" onclick="selectShip('${s.id}')" style="--preview-glow:${s.glow}">
-            <div class="ship-preview-box">
-              <div class="ship-preview-svg">${s.svg}</div>
-            </div>
-            <div class="ship-title">${s.name}</div>
-            <div class="ship-stats">
-              <div class="ship-stat-row"><span>SUB-LIGHT:</span><b style="color:var(--nav-cyan)">${s.stats.speed}</b></div>
-              <div class="ship-stat-row"><span>MANEUVER:</span><b style="color:var(--nav-gold)">${s.stats.agility}</b></div>
-              <div class="ship-stat-row"><span>ORDNANCE:</span><b style="color:#ffffff">${s.stats.weapon}</b></div>
-            </div>
-            <button class="ship-btn-equip">${isActive ? '✓ CURRENT SHIP' : 'EQUIP FIGHTER'}</button>
-          </div>
-        `;
-      }).join('');
+function currentGames() {
+  const query = search.value.trim().toLowerCase();
+  let list = games.filter(game => {
+    const matchesSearch =
+      (game.title + " " + game.category + " " + game.tags)
+        .toLowerCase().includes(query);
+
+    let matchesFilter = true;
+    if (currentFilter === "Favorites") {
+      matchesFilter = favorites.includes(game.id);
+    } else if (currentFilter === "Recent") {
+      matchesFilter = recent.includes(game.id);
+    } else if (currentFilter !== "All") {
+      matchesFilter = (game.category + " " + game.tags)
+        .toLowerCase().includes(currentFilter.toLowerCase());
     }
+    return matchesSearch && matchesFilter;
+  });
 
-    function selectShip(id) {
-      CosmicAudio.equipShip();
-      applyShip(id);
-      createRocketExplosion(window.innerWidth / 2, window.innerHeight / 2);
-      cheerMascot(`Astro: Flight controls synchronized! Vessel [${id.toUpperCase()}] ready.`);
-    }
+  if (currentFilter === "Recent") {
+    list.sort((a, b) => recent.indexOf(a.id) - recent.indexOf(b.id));
+  }
+  return list;
+}
 
-    function openHangar() {
-      CosmicAudio.uiClick();
-      renderHangar();
-      document.getElementById('hangarModal').classList.add('open');
-    }
+function renderGames() {
+  const list = currentGames();
+  grid.replaceChildren();
+  status.textContent = `${list.length} shown · ${games.length} loaded`;
 
-    function closeHangar() {
-      CosmicAudio.uiClick();
-      document.getElementById('hangarModal').classList.remove('open');
-    }
+  if (!list.length) {
+    const message = document.createElement("p");
+    message.textContent = "No matching games in the loaded catalog. Try another search or load more.";
+    grid.appendChild(message);
+    return;
+  }
 
-    applyShip(activeShipId);
+  for (const game of list) {
+    const card = document.createElement("article");
+    card.className = "game";
 
-    /* Precision Flight Cursor & Engine Exhaust System */
-    let lastX = -100, lastY = -100, currentAngle = 0, flameThrottle = 0;
+    const image = document.createElement("img");
+    if (game.thumb) image.src = game.thumb;
+    image.alt = game.title;
+    image.loading = "lazy";
 
-    window.addEventListener('mousemove', e => {
-      const x = e.clientX, y = e.clientY;
-      mouseParallaxX = (x / width) - 0.5;
-      mouseParallaxY = (y / height) - 0.5;
+    const info = document.createElement("div");
+    info.className = "game-info";
 
-      const dx = x - lastX, dy = y - lastY, dist = Math.hypot(dx, dy);
-      if (dist > 3) {
-        currentAngle = Math.atan2(dy, dx) * 180 / Math.PI + 90;
-        const n = Date.now();
-        if (n - flameThrottle > 25) {
-          spawnRocketFlame(x, y, currentAngle);
-          flameThrottle = n;
-        }
-        lastX = x; lastY = y;
-      }
+    const title = document.createElement("h3");
+    title.textContent = game.title;
 
-      rocket.style.left = x + 'px';
-      rocket.style.top = y + 'px';
-      rocket.style.transform = `translate(-50%, -50%) rotate(${currentAngle}deg)`;
+    const category = document.createElement("p");
+    category.textContent = game.category;
 
-      // Target highlighting
-      const el = document.elementFromPoint(x, y);
-      if (el && el.closest('button, a, input, .ship-card, .game-card, .planet-btn')) {
-        document.body.classList.add('hovering-target');
-      } else {
-        document.body.classList.remove('hovering-target');
-      }
+    const actions = document.createElement("div");
+    actions.className = "game-actions";
+
+    const play = document.createElement("a");
+    play.className = "play";
+    play.textContent = "Play game ↗";
+    play.href = game.url;
+    play.target = "_blank";
+    play.rel = "noopener noreferrer";
+    play.addEventListener("click", () => {
+      recordPlay(game);
+      sound("launch");
     });
 
-    function spawnRocketFlame(x, y, a) {
-      const r = (a - 90) * Math.PI / 180;
-      const bx = x - Math.cos(r) * 18, by = y - Math.sin(r) * 18;
-      const p = document.createElement('div');
-      p.className = 'flame-particle';
-      const s = ships.find(z => z.id === activeShipId) || ships[0];
-      const c = s.trail[Math.floor(Math.random() * s.trail.length)];
-      const sz = Math.floor(Math.random() * 5) + 4;
-      p.style.width = sz + 'px';
-      p.style.height = sz + 'px';
-      p.style.background = c;
-      p.style.boxShadow = `0 0 10px ${c}`;
-      p.style.left = bx + 'px';
-      p.style.top = by + 'px';
-      document.body.appendChild(p);
-      setTimeout(() => p.remove(), 320);
-    }
-
-    window.addEventListener('click', e => {
-      if (e.target.closest('button, a, input, .ship-card, .meteor, iframe')) return;
-      CosmicAudio.explosion();
-      createRocketExplosion(e.clientX, e.clientY);
+    const favorite = document.createElement("button");
+    favorite.type = "button";
+    favorite.className = "favorite";
+    const selected = favorites.includes(game.id);
+    favorite.classList.toggle("selected", selected);
+    favorite.textContent = selected ? "★" : "☆";
+    favorite.setAttribute("aria-label", selected ? "Remove favorite" : "Add favorite");
+    favorite.addEventListener("click", () => {
+      favorites = selected
+        ? favorites.filter(id => id !== game.id)
+        : [...favorites, game.id];
+      writeStorage("darkplay_favorites_v2", favorites);
+      sound("favorite");
+      renderGames();
     });
 
-    function createRocketExplosion(x, y) {
-      const ring = document.createElement('div');
-      ring.className = 'shockwave';
-      ring.style.width = '70px'; ring.style.height = '70px';
-      ring.style.left = x + 'px'; ring.style.top = y + 'px';
-      document.body.appendChild(ring);
-      setTimeout(() => ring.remove(), 450);
+    actions.append(play, favorite);
+    info.append(title, category, actions);
+    card.append(image, info);
+    grid.appendChild(card);
+  }
+}
 
-      const cnt = 14, s = ships.find(z => z.id === activeShipId) || ships[0];
-      for (let i = 0; i < cnt; i++) {
-        const sp = document.createElement('div');
-        sp.className = 'boom-spark';
-        const ang = Math.PI * 2 / cnt * i + Math.random() * 0.4;
-        const speed = Math.random() * 50 + 20;
-        const sz = Math.random() * 4 + 2;
-        const col = s.trail[Math.floor(Math.random() * s.trail.length)];
-        sp.style.width = sz + 'px'; sp.style.height = sz + 'px';
-        sp.style.background = col;
-        sp.style.boxShadow = `0 0 8px ${col}`;
-        sp.style.left = x + 'px'; sp.style.top = y + 'px';
-        sp.style.setProperty('--tx0', '0px');
-        sp.style.setProperty('--ty0', '0px');
-        sp.style.setProperty('--tx1', `${Math.cos(ang) * speed}px`);
-        sp.style.setProperty('--ty1', `${Math.sin(ang) * speed}px`);
-        document.body.appendChild(sp);
-        setTimeout(() => sp.remove(), 550);
-      }
-    }
+function recordPlay(game) {
+  recent = [game.id, ...recent.filter(id => id !== game.id)].slice(0, 30);
+  writeStorage("darkplay_recent_v2", recent);
+  addXP(20);
+}
 
-    /* =========================================================================
-       50+ VERIFIED PLAYABLE COSMIC GAMES CATALOG
-       ========================================================================= */
-    const curatedGames = [
-      // Action Sector
-      { title: "Slope 3D Run", category: "Action", thumb: "https://images.crazygames.com/slope/20201201161208/slope-cover?auto=format,compress&q=75&cs=strip&ch=DPR&w=512", url: "https://kdata1.com/2020/05/slope/" },
-      { title: "Vex 5 Parkour", category: "Action", thumb: "https://images.crazygames.com/vex-5/20201201161208/vex-5-cover?auto=format,compress&q=75&cs=strip&ch=DPR&w=512", url: "https://html5.gamedistribution.com/b801a61765c94c979d62d0ee7f8aa917/" },
-      { title: "Vex 6 Ultra", category: "Action", thumb: "https://images.crazygames.com/vex-6/20211020160249/vex-6-cover?auto=format,compress&q=75&cs=strip&ch=DPR&w=512", url: "https://html5.gamedistribution.com/ec039b5a82864ea5ba70c144e76ff472/" },
-      { title: "Stickman Hook Online", category: "Action", thumb: "https://images.crazygames.com/stickman-hook/20220408103738/stickman-hook-cover?auto=format,compress&q=75&cs=strip&ch=DPR&w=512", url: "https://html5.gamedistribution.com/b2a758782bb1476d91da364a59bb0dc1/" },
-      { title: "Subway Surf: Orbital", category: "Action", thumb: "https://images.crazygames.com/subway-surfers/20220914101138/subway-surfers-cover?auto=format,compress&q=75&cs=strip&ch=DPR&w=512", url: "https://html5.gamedistribution.com/2ceaa0eb10da48b1bfb9cb7b6d177bc9/" },
-      { title: "Temple Run 2 Galactic", category: "Action", thumb: "https://images.crazygames.com/temple-run-2/20220603140505/temple-run-2-cover?auto=format,compress&q=75&cs=strip&ch=DPR&w=512", url: "https://html5.gamedistribution.com/6bc56019cb624925828469ad0956972e/" },
-      { title: "Getaway Shootout", category: "Action", thumb: "https://images.crazygames.com/getaway-shootout/20201201161208/getaway-shootout-cover?auto=format,compress&q=75&cs=strip&ch=DPR&w=512", url: "https://html5.gamedistribution.com/1b1f9b3ec99245beaa98935c1cfb9ad8/" },
-      { title: "Rooftop Snipers Dual", category: "Action", thumb: "https://images.crazygames.com/rooftop-snipers/20201201161208/rooftop-snipers-cover?auto=format,compress&q=75&cs=strip&ch=DPR&w=512", url: "https://html5.gamedistribution.com/6182c6cfeb594b2a9582d1c67d6c6ea9/" },
-      { title: "Smash Karts Cosmic", category: "Action", thumb: "https://images.crazygames.com/smash-karts/20201201161208/smash-karts-cover?auto=format,compress&q=75&cs=strip&ch=DPR&w=512", url: "https://smashkarts.io/" },
-      { title: "Tomb Runner Relic", category: "Action", thumb: "https://images.crazygames.com/tomb-runner/20201201161208/tomb-runner-cover?auto=format,compress&q=75&cs=strip&ch=DPR&w=512", url: "https://html5.gamedistribution.com/fa972fc0021c4dc79c86dd1c4d4c5195/" },
+search.addEventListener("input", renderGames);
+loadMore.addEventListener("click", fetchGames);
 
-      // Racing Sector
-      { title: "Moto X3M Original", category: "Racing", thumb: "https://images.crazygames.com/moto-x3m/20201201161208/moto-x3m-cover?auto=format,compress&q=75&cs=strip&ch=DPR&w=512", url: "https://motox3m.co/moto-x3m.embed" },
-      { title: "Moto X3M Spooky Land", category: "Racing", thumb: "https://images.crazygames.com/moto-x3m-spooky-land/20201201161208/moto-x3m-spooky-land-cover?auto=format,compress&q=75&cs=strip&ch=DPR&w=512", url: "https://html5.gamedistribution.com/a976c6c2ee7a44a7a8d5c4ff803e7cfb/" },
-      { title: "Moto X3M Winter 4", category: "Racing", thumb: "https://images.crazygames.com/moto-x3m-4-winter/20201201161208/moto-x3m-4-winter-cover?auto=format,compress&q=75&cs=strip&ch=DPR&w=512", url: "https://html5.gamedistribution.com/9a5feec7cbbe48db921764ebdb6e9a66/" },
-      { title: "Moto X3M Pool Party", category: "Racing", thumb: "https://images.crazygames.com/moto-x3m-5-pool-party/20201201161208/moto-x3m-5-pool-party-cover?auto=format,compress&q=75&cs=strip&ch=DPR&w=512", url: "https://html5.gamedistribution.com/9796001009134fc29a1b41c6d267ef26/" },
-      { title: "Eggy Car Mountain", category: "Racing", thumb: "https://images.crazygames.com/eggy-car/20220603140505/eggy-car-cover?auto=format,compress&q=75&cs=strip&ch=DPR&w=512", url: "https://html5.gamedistribution.com/93a15234563a4369a47d25e0098f98bb/" },
-      { title: "Drift Hunters WebGL", category: "Racing", thumb: "https://images.crazygames.com/drift-hunters/20201201161208/drift-hunters-cover?auto=format,compress&q=75&cs=strip&ch=DPR&w=512", url: "https://html5.gamedistribution.com/5f8ef9464e8e45889ffcb08bc880fb78/" },
-      { title: "Madalin Stunt Cars 2", category: "Racing", thumb: "https://images.crazygames.com/madalin-stunt-cars-2/20201201161208/madalin-stunt-cars-2-cover?auto=format,compress&q=75&cs=strip&ch=DPR&w=512", url: "https://html5.gamedistribution.com/9bc6ffb041cf4379965a9ef02868ef48/" },
-      { title: "Burnout Extreme Drift", category: "Racing", thumb: "https://images.crazygames.com/burnout-drift/20201201161208/burnout-drift-cover?auto=format,compress&q=75&cs=strip&ch=DPR&w=512", url: "https://html5.gamedistribution.com/49520cbfe03541f4864ebc3c97669d27/" },
-      { title: "Speed Boat Extreme", category: "Racing", thumb: "https://images.crazygames.com/speed-boat-extreme-racing/20210927161834/speed-boat-extreme-racing-cover?auto=format,compress&q=75&cs=strip&ch=DPR&w=512", url: "https://html5.gamedistribution.com/9adff97334464c23ba3f1ae2ec10b06b/" },
-      { title: "Highway Traffic Turbo", category: "Racing", thumb: "https://images.crazygames.com/traffic-tom/20210927161834/traffic-tom-cover?auto=format,compress&q=75&cs=strip&ch=DPR&w=512", url: "https://html5.gamedistribution.com/8ca82eb9a5aa44df9df6177b960bbfef/" },
+document.querySelectorAll(".planet").forEach(button => {
+  button.addEventListener("click", () => {
+    currentFilter = button.dataset.filter;
+    document.querySelectorAll(".planet").forEach(item => item.classList.remove("active"));
+    button.classList.add("active");
+    document.getElementById("sectionTitle").textContent =
+      currentFilter === "All" ? "Cosmic Catalog" : currentFilter;
+    sound("planet");
+    renderGames();
+  });
+});
 
-      // Horror Sector
-      { title: "Five Nights at Freddy's", category: "Horror", thumb: "https://images.crazygames.com/five-nights-at-freddys/20201201161208/five-nights-at-freddys-cover?auto=format,compress&q=75&cs=strip&ch=DPR&w=512", url: "https://fnaf-online.io/" },
-      { title: "House of Celestina", category: "Horror", thumb: "https://images.crazygames.com/house-of-celestina/20201201161208/house-of-celestina-cover?auto=format,compress&q=75&cs=strip&ch=DPR&w=512", url: "https://html5.gamedistribution.com/4f5f5c1d431f452097e88383a811c7fa/" },
-      { title: "Granny Horror Escape", category: "Horror", thumb: "https://images.crazygames.com/granny/20220308092759/granny-cover?auto=format,compress&q=75&cs=strip&ch=DPR&w=512", url: "https://html5.gamedistribution.com/15291fc22e374533a11005eb3e8d2e85/" },
-      { title: "Slenderman Silent Streets", category: "Horror", thumb: "https://images.crazygames.com/slenderman-must-die-silent-streets/20201201161208/slenderman-must-die-silent-streets-cover?auto=format,compress&q=75&cs=strip&ch=DPR&w=512", url: "https://html5.gamedistribution.com/5f654b0c169c4456942ad5d7e7e6ba3f/" },
-      { title: "Forgotten Hill Wardrobe", category: "Horror", thumb: "https://images.crazygames.com/forgotten-hill-the-wardrobe/20210517173840/forgotten-hill-the-wardrobe-cover?auto=format,compress&q=75&cs=strip&ch=DPR&w=512", url: "https://html5.gamedistribution.com/0014022fa59b4122bc13d8031d227f29/" },
-      { title: "Siren Head: Forest Run", category: "Horror", thumb: "https://images.crazygames.com/siren-head-forest-return/20201201161208/siren-head-forest-return-cover?auto=format,compress&q=75&cs=strip&ch=DPR&w=512", url: "https://html5.gamedistribution.com/0b40eb406a6b4855909191d84a7e3767/" },
-      { title: "Creepy Granny Scream", category: "Horror", thumb: "https://images.crazygames.com/evil-granny-must-die-ch1/20201201161208/evil-granny-must-die-ch1-cover?auto=format,compress&q=75&cs=strip&ch=DPR&w=512", url: "https://html5.gamedistribution.com/bcf5891e479a42f5a05efbfd1933e46c/" },
-      { title: "Midnight Moonbeam Escape", category: "Horror", thumb: "https://img.gamemonetize.com/1bk7ejbvc36nqz88c6wps8sed8ruk3wz/512x384.jpg", url: "https://html5.gamedistribution.com/22d25fe387144e05b331005eb551bf51/" },
+/* ---------- Warp Drive ---------- */
+document.getElementById("warpButton").addEventListener("click", () => {
+  if (!games.length) {
+    document.getElementById("astroMessage").textContent =
+      "Astro: Wait for the games to load, Captain!";
+    return;
+  }
 
-      // Shooting Sector
-      { title: "1v1.LOL Battle Arena", category: "Shooting", thumb: "https://images.crazygames.com/1v1-lol/20201201161208/1v1-lol-cover?auto=format,compress&q=75&cs=strip&ch=DPR&w=512", url: "https://1v1.lol/" },
-      { title: "Time Shooter 2 SWAT", category: "Shooting", thumb: "https://images.crazygames.com/time-shooter-2/20220325141010/time-shooter-2-cover?auto=format,compress&q=75&cs=strip&ch=DPR&w=512", url: "https://html5.gamedistribution.com/b3f619e075fa49f394c8e7ad3e1b302c/" },
-      { title: "Time Shooter 3 Assault", category: "Shooting", thumb: "https://images.crazygames.com/time-shooter-3-swat/20220519100236/time-shooter-3-swat-cover?auto=format,compress&q=75&cs=strip&ch=DPR&w=512", url: "https://html5.gamedistribution.com/a42b012ebfe74f07a2c07a0497576a88/" },
-      { title: "Combat Reloaded FPS", category: "Shooting", thumb: "https://images.crazygames.com/combat-reloaded/20201201161208/combat-reloaded-cover?auto=format,compress&q=75&cs=strip&ch=DPR&w=512", url: "https://html5.gamedistribution.com/49df16a704a242bc944747c358fbeec3/" },
-      { title: "Shell Shockers Egg", category: "Shooting", thumb: "https://images.crazygames.com/shellshockersio/20201201161208/shellshockersio-cover?auto=format,compress&q=75&cs=strip&ch=DPR&w=512", url: "https://shellshock.io/" },
-      { title: "Gun Mayhem 2 Riot", category: "Shooting", thumb: "https://images.crazygames.com/gun-mayhem-2/20201201161208/gun-mayhem-2-cover?auto=format,compress&q=75&cs=strip&ch=DPR&w=512", url: "https://html5.gamedistribution.com/6c6507c37fc74d4190875bfa08fc5f6f/" },
-      { title: "Pixel Gun Combat", category: "Shooting", thumb: "https://images.crazygames.com/pixel-gun-warfare/20201201161208/pixel-gun-warfare-cover?auto=format,compress&q=75&cs=strip&ch=DPR&w=512", url: "https://html5.gamedistribution.com/b9fae070c793424d9c02ff43cf71aeb9/" },
-      { title: "Zombie Strike Apocalypse", category: "Shooting", thumb: "https://images.crazygames.com/zombie-derby-pixel-survival/20201201161208/zombie-derby-pixel-survival-cover?auto=format,compress&q=75&cs=strip&ch=DPR&w=512", url: "https://html5.gamedistribution.com/2199f1fa0cae41a996da60b9708a34bc/" },
+  const game = games[Math.floor(Math.random() * games.length)];
+  warpUntil = Date.now() + 1200;
+  sound("warp");
+  recordPlay(game);
+  document.getElementById("astroMessage").textContent = `Astro: Warping to ${game.title}!`;
 
-      // Arcade & Retro Sector
-      { title: "2048 Galaxy Edition", category: "Arcade", thumb: "https://images.crazygames.com/2048/20201201161208/2048-cover?auto=format,compress&q=75&cs=strip&ch=DPR&w=512", url: "https://gabrielecirulli.github.io/2048/" },
-      { title: "Hextris Web Fast", category: "Arcade", thumb: "https://images.crazygames.com/hextris/20201201161208/hextris-cover?auto=format,compress&q=75&cs=strip&ch=DPR&w=512", url: "https://hextris.io/" },
-      { title: "Pac-Man Classic 3D", category: "Arcade", thumb: "https://images.crazygames.com/pacman/20201201161208/pacman-cover?auto=format,compress&q=75&cs=strip&ch=DPR&w=512", url: "https://freepacman.org/" },
-      { title: "Cookie Clicker Universe", category: "Arcade", thumb: "https://images.crazygames.com/cookie-clicker/20210927161834/cookie-clicker-cover?auto=format,compress&q=75&cs=strip&ch=DPR&w=512", url: "https://orteil.dashnet.org/cookieclicker/" },
-      { title: "Flappy Bird Starlight", category: "Arcade", thumb: "https://images.crazygames.com/flappy-bird/20201201161208/flappy-bird-cover?auto=format,compress&q=75&cs=strip&ch=DPR&w=512", url: "https://flappybird.io/" },
-      { title: "Paper.io 2 Galactic", category: "Arcade", thumb: "https://images.crazygames.com/paperio2/20201201161208/paperio2-cover?auto=format,compress&q=75&cs=strip&ch=DPR&w=512", url: "https://paper-io.com/" },
-      { title: "Cut the Rope Classic", category: "Arcade", thumb: "https://images.crazygames.com/cut-the-rope/20201201161208/cut-the-rope-cover?auto=format,compress&q=75&cs=strip&ch=DPR&w=512", url: "https://html5.gamedistribution.com/5f850e047466405297ff0ca0a12e8b28/" },
-      { title: "Retro Bowl Football", category: "Arcade", thumb: "https://images.crazygames.com/retro-bowl/20211110161427/retro-bowl-cover?auto=format,compress&q=75&cs=strip&ch=DPR&w=512", url: "https://game316009.hosthorde.net/frame/index.html" },
-      { title: "Geometry Dash SubZero", category: "Arcade", thumb: "https://images.crazygames.com/geometry-dash-online/20201201161208/geometry-dash-online-cover?auto=format,compress&q=75&cs=strip&ch=DPR&w=512", url: "https://html5.gamedistribution.com/832b84f3e691458e99b0c51e067c29be/" },
-      { title: "Doodle Jump Galactic", category: "Arcade", thumb: "https://images.crazygames.com/doodle-jump/20201201161208/doodle-jump-cover?auto=format,compress&q=75&cs=strip&ch=DPR&w=512", url: "https://html5.gamedistribution.com/f9bb46cf055c48bfa9a826bc59bf6b55/" },
-      { title: "Astray 3D WebGL", category: "Arcade", thumb: "https://images.crazygames.com/astray/20201201161208/astray-cover?auto=format,compress&q=75&cs=strip&ch=DPR&w=512", url: "https://www.robscanlon.com/astray/" }
-    ];
+  // Open immediately so browsers are less likely to block the new tab.
+  window.open(game.url, "_blank", "noopener,noreferrer");
+});
 
-    let allGames = [...curatedGames];
-    let favorites = JSON.parse(localStorage.getItem('darkplay_favs') || '[]');
-    let recentPlays = JSON.parse(localStorage.getItem('darkplay_recent') || '[]');
-    let currentFilter = 'All';
-    let currentActiveGame = null;
+/* ---------- Meteor Defense ---------- */
+let defenseTimer = null;
+let meteorsBlasted = 0;
+const defenseButton = document.getElementById("defenseButton");
 
-    // Tactical SVG Thumbnail Generator
-    function getFallbackThumbnail(title, category) {
-      const colors = { Horror: '#e05342', Racing: '#e2a84b', Action: '#9b5cf6', Shooting: '#52e396', Arcade: '#7ce8ff' };
-      const c = colors[category] || '#7ce8ff';
-      const svg = `
-        <svg xmlns="http://www.w3.org/2000/svg" width="512" height="384" viewBox="0 0 512 384">
-          <rect width="512" height="384" fill="#040916"/>
-          <circle cx="256" cy="192" r="95" fill="none" stroke="${c}" stroke-width="3" stroke-dasharray="10 8"/>
-          <polygon points="256,120 305,235 256,205 207,235" fill="${c}" opacity="0.85"/>
-          <text x="256" y="315" font-family="monospace" font-size="22" fill="#ffffff" text-anchor="middle" font-weight="bold">${title.substring(0, 18)}</text>
-          <text x="256" y="345" font-family="monospace" font-size="15" fill="${c}" text-anchor="middle">[${category.toUpperCase()}]</text>
-        </svg>
-      `;
-      return 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
-    }
+function spawnMeteor() {
+  const meteor = document.createElement("button");
+  meteor.type = "button";
+  meteor.className = "meteor";
+  meteor.textContent = "☄️";
+  meteor.setAttribute("aria-label", "Blast meteor");
+  meteor.style.left = Math.random() * Math.max(1, window.innerWidth - 60) + "px";
 
-    function renderGames(list) {
-      const g = document.getElementById('gameGrid');
-      const c = document.getElementById('countDisplay');
-      c.innerText = `${list.length} DESTINATIONS ONLINE`;
+  meteor.addEventListener("click", event => {
+    event.stopPropagation();
+    explosion(event.clientX, event.clientY);
+    sound("boom");
+    meteorsBlasted++;
+    addXP(10);
+    document.getElementById("astroMessage").textContent =
+      `Astro: Direct hit! Meteors blasted: ${meteorsBlasted}`;
+    meteor.remove();
+  });
 
-      if (!list.length) {
-        g.innerHTML = `<div style="grid-column:1/-1;text-align:center;padding:50px 20px;color:var(--text-muted)"><h3>NO DESTINATIONS FOUND IN THIS SECTOR</h3><p>Try searching another sector frequency.</p></div>`;
-        return;
-      }
+  document.body.appendChild(meteor);
+  setTimeout(() => meteor.remove(), 6100);
+}
 
-      g.innerHTML = list.map(x => {
-        const isFav = favorites.includes(x.title);
-        const fallback = getFallbackThumbnail(x.title, x.category || 'Arcade');
-        return `
-          <article class="game-card" onmouseenter="CosmicAudio.hoverCard()">
-            <div class="thumb-wrap">
-              <button class="fav-btn ${isFav ? 'active' : ''}" onclick="toggleFavorite(event, '${escapeQuotes(x.title)}')">${isFav ? '❤️' : '🤍'}</button>
-              <img src="${x.thumb}" alt="${x.title}" loading="lazy" onerror="this.onerror=null;this.src='${fallback}'"/>
-            </div>
-            <div class="game-body">
-              <div>
-                <div class="game-meta"><span>${x.category || 'Arcade'}</span><span>⚡ READY</span></div>
-                <h3>${x.title}</h3>
-              </div>
-              <button class="play-link" onclick="launchInHolodeck('${escapeQuotes(x.title)}')">LAUNCH MISSION ▶</button>
-            </div>
-          </article>
-        `;
-      }).join('');
-    }
+defenseButton.addEventListener("click", () => {
+  sound("planet");
+  if (defenseTimer) {
+    clearInterval(defenseTimer);
+    defenseTimer = null;
+    document.querySelectorAll(".meteor").forEach(meteor => meteor.remove());
+    defenseButton.textContent = "☄️ Defense off";
+  } else {
+    defenseButton.textContent = "☄️ Defense on";
+    spawnMeteor();
+    defenseTimer = setInterval(spawnMeteor, 1800);
+  }
+});
 
-    /* =========================================================================
-       IN-TERMINAL HOLO-DECK CONTROLLER (PLAY GAMES DIRECTLY)
-       ========================================================================= */
-    function launchInHolodeck(title) {
-      const g = allGames.find(x => x.title === title);
-      if (!g) return;
+/* ---------- Astro ---------- */
+const messages = [
+  "Astro: Ready to explore, Captain?",
+  "Astro: Try the Warp Drive for a surprise!",
+  "Astro: Turn on Meteor Defense to protect the galaxy!",
+  "Astro: Your favorites are saved in this browser."
+];
+let messageIndex = 0;
 
-      currentActiveGame = g;
-      CosmicAudio.planetSector();
-      recordPlay(g.title);
-      addXP(40);
+document.getElementById("astro").addEventListener("click", () => {
+  messageIndex = (messageIndex + 1) % messages.length;
+  document.getElementById("astroMessage").textContent = messages[messageIndex];
+  sound("planet");
+});
 
-      document.getElementById('holoGameTitle').innerText = g.title.toUpperCase();
-      document.getElementById('holoCategory').innerText = (g.category || 'ARCADE').toUpperCase();
-
-      const frame = document.getElementById('holodeckFrame');
-      frame.src = g.url;
-
-      document.getElementById('holodeckModal').classList.add('open');
-      cheerMascot(`Astro: Holo-deck active! Running simulation [${g.title}].`);
-    }
-
-    function closeHolodeck() {
-      CosmicAudio.uiClick();
-      const frame = document.getElementById('holodeckFrame');
-      frame.src = '';
-      document.getElementById('holodeckModal').classList.remove('open');
-    }
-
-    function reloadHolodeck() {
-      CosmicAudio.uiClick();
-      const frame = document.getElementById('holodeckFrame');
-      if (currentActiveGame) frame.src = currentActiveGame.url;
-    }
-
-    function openGameNewTab() {
-      CosmicAudio.uiClick();
-      if (currentActiveGame) {
-        window.open(currentActiveGame.url, '_blank', 'noopener,noreferrer');
-      }
-    }
-
-    function toggleHolodeckFullscreen() {
-      CosmicAudio.uiClick();
-      const screen = document.querySelector('.holodeck-screen');
-      if (!document.fullscreenElement) {
-        screen.requestFullscreen().catch(() => {});
-      } else {
-        document.exitFullscreen().catch(() => {});
-      }
-    }
-
-    /* Planet orbital tabs */
-    function switchPlanet(cat, btn) {
-      CosmicAudio.planetSector();
-      currentFilter = cat;
-      setActivePlanet(btn);
-      document.getElementById('sectionTitle').innerText = cat === 'All' ? 'Cosmic Catalog' : `${cat} Sector`;
-      renderGames(getCurrentFilteredList());
-    }
-
-    function showPlanetFavorites(btn) {
-      CosmicAudio.planetSector();
-      currentFilter = 'Favorites';
-      setActivePlanet(btn);
-      document.getElementById('sectionTitle').innerText = 'Supernova Favorites';
-      renderGames(allGames.filter(g => favorites.includes(g.title)));
-    }
-
-    function setActivePlanet(b) {
-      document.querySelectorAll('#planetBar .planet-btn').forEach(x => x.classList.remove('active'));
-      if (b) b.classList.add('active');
-    }
-
-    function getCurrentFilteredList() {
-      const q = document.getElementById('searchInput').value.toLowerCase().trim();
-      return allGames.filter(g => {
-        const m = currentFilter === 'All' || (g.category && g.category.toLowerCase().includes(currentFilter.toLowerCase()));
-        return m && g.title.toLowerCase().includes(q);
-      });
-    }
-
-    document.getElementById('searchInput').addEventListener('input', () => renderGames(getCurrentFilteredList()));
-
-    function recordPlay(t) {
-      recentPlays = [t, ...recentPlays.filter(x => x !== t)].slice(0, 24);
-      localStorage.setItem('darkplay_recent', JSON.stringify(recentPlays));
-    }
-
-    function toggleFavorite(e, t) {
-      e.stopPropagation();
-      CosmicAudio.uiClick();
-      if (favorites.includes(t)) favorites = favorites.filter(x => x !== t);
-      else { favorites.push(t); addXP(10); }
-      localStorage.setItem('darkplay_favs', JSON.stringify(favorites));
-      if (currentFilter === 'Favorites') renderGames(allGames.filter(g => favorites.includes(g.title)));
-      else renderGames(getCurrentFilteredList());
-    }
-
-    /* Warp Jump (Random Game Instant Launch) */
-    function triggerWarpDrive() {
-      if (allGames.length === 0) return;
-      CosmicAudio.warpDrive();
-      isWarping = true;
-      warpSpeedMultiplier = 35;
-      cheerMascot("Astro: HYPERDRIVE ACTIVATED // ENGAGING JUMP GATE...");
-
-      setTimeout(() => {
-        const r = allGames[Math.floor(Math.random() * allGames.length)];
-        launchInHolodeck(r.title);
-        isWarping = false;
-        warpSpeedMultiplier = 1;
-      }, 1200);
-    }
-
-    /* XP & Ranks */
-    let playerXP = parseInt(localStorage.getItem('darkplay_xp') || '0', 10);
-    const ranks = [
-      { minXP: 0, title: "CADET 🪖" },
-      { minXP: 100, title: "SCOUT 🛰️" },
-      { minXP: 300, title: "PILOT 🛸" },
-      { minXP: 600, title: "COMMANDER ⚡" },
-      { minXP: 1000, title: "OVERLORD 👑" }
-    ];
-
-    function getRank(xp) {
-      let r = ranks[0];
-      for (let i = 0; i < ranks.length; i++) if (xp >= ranks[i].minXP) r = ranks[i];
-      return r;
-    }
-
-    function addXP(a) {
-      const o = getRank(playerXP);
-      playerXP += a;
-      localStorage.setItem('darkplay_xp', playerXP);
-      updateXPUI();
-      const n = getRank(playerXP);
-      if (n.title !== o.title) cheerMascot(`Astro: PROMOTION! You are now ranked ${n.title}!`);
-    }
-
-    function updateXPUI() {
-      document.getElementById('xpDisplay').innerText = `${playerXP} XP`;
-      const c = getRank(playerXP);
-      document.getElementById('rankDisplay').innerText = c.title;
-      let nxt = 1000;
-      for (let i = 0; i < ranks.length; i++) if (ranks[i].title === c.title && ranks[i + 1]) nxt = ranks[i + 1].minXP;
-      const b = c.minXP, pr = Math.min(100, Math.max(0, ((playerXP - b) / (nxt - b)) * 100));
-      document.getElementById('xpBarFill').style.width = `${pr}%`;
-    }
-    updateXPUI();
-
-    /* Point Defense */
-    let defenseActive = false, meteorInterval = null;
-
-    function toggleDefense() {
-      defenseActive = !defenseActive;
-      CosmicAudio.uiClick();
-      const b = document.getElementById('defenseToggle'), s = document.getElementById('defenseStatus');
-      if (defenseActive) {
-        b.classList.add('active');
-        s.innerText = 'ONLINE';
-        cheerMascot("Astro: Point-defense guns tracking incoming meteors!");
-        meteorInterval = setInterval(spawnMeteor, 1600);
-      } else {
-        b.classList.remove('active');
-        s.innerText = 'OFF';
-        clearInterval(meteorInterval);
-        document.getElementById('meteorContainer').innerHTML = '';
-      }
-    }
-
-    function spawnMeteor() {
-      if (!defenseActive) return;
-      const c = document.getElementById('meteorContainer'), m = document.createElement('div');
-      m.className = 'meteor';
-      const sx = Math.random() * (window.innerWidth - 80) + 40;
-      const sz = Math.floor(Math.random() * 20) + 34;
-      const dur = Math.random() * 3 + 2.8;
-      m.style.left = `${sx}px`;
-      m.style.top = '-80px';
-      m.style.width = `${sz}px`;
-      m.style.height = `${sz}px`;
-      m.innerHTML = `<svg viewBox="0 0 100 100" fill="none"><polygon points="50,5 85,25 95,65 65,95 25,85 5,55 15,20" fill="#2c1410" stroke="#e05342" stroke-width="3"/><circle cx="50" cy="50" r="12" fill="#140604"/></svg>`;
-
-      const anim = m.animate([{ top: '-80px', transform: 'rotate(0deg)' }, { top: `${window.innerHeight + 100}px`, transform: 'rotate(360deg)' }], { duration: dur * 1000, easing: 'linear' });
-
-      m.addEventListener('click', e => {
-        e.stopPropagation();
-        CosmicAudio.meteorBlast();
-        createRocketExplosion(e.clientX, e.clientY);
-        addXP(25);
-        m.remove();
-        cheerMascot("Astro: Threat vaporized! +25 XP credited.");
-      });
-
-      anim.onfinish = () => m.remove();
-      c.appendChild(m);
-    }
-
-    function cheerMascot(custom) {
-      CosmicAudio.astroChirp();
-      const tx = document.getElementById('mascotText');
-      const pool = [
-        '"Astro: Spiral vortex mapped, Captain. Standing by."',
-        '"Astro: Holo-deck generators operating at 100%."',
-        '"Astro: Custom flight thrusters calibrated and ready."',
-        '"Astro: Over 50 tactical destinations online."'
-      ];
-      tx.innerText = custom || pool[Math.floor(Math.random() * pool.length)];
-    }
-
-    function escapeQuotes(s) { return s.replace(/'/g, "\\'"); }
-
-    // Keyboard controls
-    window.addEventListener('keydown', e => {
-      if (e.target.tagName === 'INPUT') return;
-      const key = e.key;
-      const btns = document.querySelectorAll('#planetBar .planet-btn');
-      if (key >= '1' && key <= '7' && btns[parseInt(key) - 1]) {
-        btns[parseInt(key) - 1].click();
-      } else if (key.toLowerCase() === 'w') {
-        triggerWarpDrive();
-      } else if (key === 'Escape') {
-        document.querySelectorAll('.cosmic-modal.open').forEach(m => m.classList.remove('open'));
-        const frame = document.getElementById('holodeckFrame');
-        if (frame) frame.src = '';
-      }
-    });
-
-    // Initial Catalog Rendering
-    renderGames(allGames);
-  </script>
+fetchGames();
+</script>
 </body>
 </html>
