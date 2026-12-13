@@ -123,32 +123,173 @@ footer a{color:#b78aff}
 </footer>
 
 <script>
+const grid = document.getElementById('gameGrid');
 const search = document.getElementById('search');
-const cards = [...document.querySelectorAll('.game')];
 const buttons = [...document.querySelectorAll('.categories button')];
 const empty = document.getElementById('empty');
-let category = 'All';
 
-function filterGames(){
-  const term = search.value.toLowerCase();
+let category = 'All';
+let page = 1;
+let games = [];
+let loading = false;
+let hasMore = true;
+
+// Remove the old placeholder cards.
+grid.replaceChildren();
+
+// Create a button to load another page of games.
+const loadMore = document.createElement('button');
+loadMore.className = 'play';
+loadMore.style.cssText = 'display:block;max-width:220px;margin:25px auto;';
+loadMore.textContent = 'Load more games';
+grid.after(loadMore);
+
+// Create a pop-up for playing games.
+const dialog = document.createElement('dialog');
+dialog.style.cssText =
+  'width:min(95%,900px);max-height:90vh;background:#15141f;color:white;' +
+  'border:1px solid #44315c;border-radius:14px;padding:20px;';
+
+const closeButton = document.createElement('button');
+closeButton.className = 'play';
+closeButton.style.cssText = 'width:auto;float:right;padding:10px 20px;';
+closeButton.textContent = 'Close game';
+
+const gameTitle = document.createElement('h2');
+const frame = document.createElement('iframe');
+frame.title = 'Game';
+frame.allowFullscreen = true;
+frame.style.cssText =
+  'width:100%;aspect-ratio:4/3;border:0;background:#000;';
+
+dialog.append(closeButton, gameTitle, frame);
+document.body.append(dialog);
+
+closeButton.addEventListener('click', () => dialog.close());
+dialog.addEventListener('close', () => {
+  frame.src = 'about:blank';
+});
+
+function validUrl(value, allowedHost) {
+  try {
+    const url = new URL(value);
+    return url.protocol === 'https:' && url.hostname === allowedHost
+      ? url.href
+      : '';
+  } catch {
+    return '';
+  }
+}
+
+function showGames() {
+  grid.replaceChildren();
+  const term = search.value.trim().toLowerCase();
   let count = 0;
-  cards.forEach(card => {
-    const matchesCategory = category === 'All' || card.dataset.category === category;
-    const matchesSearch = card.innerText.toLowerCase().includes(term);
-    card.style.display = matchesCategory && matchesSearch ? '' : 'none';
-    if(matchesCategory && matchesSearch) count++;
+
+  games.forEach(game => {
+    const title = String(game.title || 'Untitled game');
+    const details = `${title} ${game.category || ''} ${game.tags || ''}`
+      .toLowerCase();
+
+    const matchesCategory =
+      category === 'All' || details.includes(category.toLowerCase());
+    if (!matchesCategory || !details.includes(term)) return;
+
+    const gameUrl = validUrl(game.url, 'html5.gamemonetize.co');
+    if (!gameUrl) return;
+
+    count++;
+    const card = document.createElement('article');
+    card.className = 'game';
+
+    const art = document.createElement('div');
+    art.className = 'art';
+
+    const imageUrl = validUrl(game.thumb, 'img.gamemonetize.com');
+    if (imageUrl) {
+      const image = document.createElement('img');
+      image.src = imageUrl;
+      image.alt = title;
+      image.loading = 'lazy';
+      image.style.cssText = 'width:100%;height:100%;object-fit:cover;';
+      art.append(image);
+    } else {
+      art.textContent = '🎮';
+    }
+
+    const info = document.createElement('div');
+    info.className = 'game-info';
+
+    const heading = document.createElement('h3');
+    heading.textContent = title;
+
+    const label = document.createElement('p');
+    label.textContent = game.category || 'Game';
+
+    const play = document.createElement('button');
+    play.className = 'play';
+    play.textContent = 'Play Game';
+    play.addEventListener('click', () => {
+      gameTitle.textContent = title;
+      frame.src = gameUrl;
+      dialog.showModal();
+    });
+
+    info.append(heading, label, play);
+    card.append(art, info);
+    grid.append(card);
   });
+
+  empty.textContent = 'No matching games in the games loaded so far.';
   empty.style.display = count ? 'none' : 'block';
 }
-search.addEventListener('input',filterGames);
+
+async function loadGames() {
+  if (loading || !hasMore) return;
+  loading = true;
+  loadMore.disabled = true;
+  loadMore.textContent = 'Loading...';
+
+  try {
+    const url = `https://gamemonetize.com/feed.php?format=0&num=50&page=${page}`;
+    const response = await fetch(url);
+    if (!response.ok) throw new Error('Feed unavailable');
+
+    const nextGames = await response.json();
+    if (!Array.isArray(nextGames)) throw new Error('Invalid feed');
+
+    if (nextGames.length === 0) {
+      hasMore = false;
+    } else {
+      const knownIds = new Set(games.map(game => String(game.id)));
+      games.push(...nextGames.filter(game => !knownIds.has(String(game.id))));
+      page++;
+      if (nextGames.length < 50) hasMore = false;
+    }
+
+    showGames();
+    loadMore.textContent = hasMore ? 'Load more games' : 'No more games';
+  } catch (error) {
+    loadMore.textContent = 'Could not load games — try again';
+  } finally {
+    loading = false;
+    loadMore.disabled = !hasMore;
+  }
+}
+
+search.addEventListener('input', showGames);
+
 buttons.forEach(button => {
-  button.addEventListener('click',()=>{
+  button.addEventListener('click', () => {
     category = button.dataset.category;
-    buttons.forEach(b=>b.classList.remove('active'));
+    buttons.forEach(b => b.classList.remove('active'));
     button.classList.add('active');
-    filterGames();
+    showGames();
   });
 });
+
+loadMore.addEventListener('click', loadGames);
+loadGames();
 </script>
 </body>
 </html>
