@@ -676,6 +676,374 @@ if (params.get('play') === '1') {
   startHome();
 }
 </script>
+<style>
+/* ===== GALAXY BACKGROUND ===== */
 
+body {
+  background: #060410;
+}
+
+#galaxyBackground {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  background:
+    radial-gradient(ellipse at 20% 25%, #321451 0%, transparent 40%),
+    radial-gradient(ellipse at 80% 65%, #112b59 0%, transparent 38%),
+    #060410;
+}
+
+.hero {
+  background:
+    radial-gradient(ellipse at center, #35204f99, transparent 75%);
+}
+
+header, footer {
+  background: #101019dd;
+  backdrop-filter: blur(10px);
+}
+
+/* ===== GLOWING TEXT ===== */
+
+.logo {
+  text-shadow: 0 0 12px #a66bff88;
+  transition: transform .25s, text-shadow .25s;
+}
+
+.logo:hover {
+  transform: scale(1.06);
+  text-shadow: 0 0 22px #c9a5ff;
+}
+
+.hero h1 {
+  text-shadow: 0 0 22px #9b56ff66;
+}
+
+.section-title h2 {
+  text-shadow: 0 0 14px #b78aff66;
+}
+
+/* ===== PLANET FILTERS ===== */
+
+.filters {
+  gap: 12px;
+}
+
+.filter {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  transition:
+    transform .2s,
+    box-shadow .2s,
+    border-color .2s,
+    background .2s;
+}
+
+.filter:hover {
+  transform: translateY(-5px) scale(1.05);
+  border-color: #d0a7ff;
+  box-shadow: 0 0 18px #a75dff88;
+}
+
+.filter.active {
+  box-shadow: 0 0 18px #a75dff88;
+}
+
+.planet-icon {
+  display: inline-grid;
+  place-items: center;
+  width: 29px;
+  height: 29px;
+  border-radius: 50%;
+  font-size: 17px;
+  background: radial-gradient(circle at 30% 25%, #ffffff88, #593090 65%, #180e30);
+  box-shadow: 0 0 10px #b78aff88;
+}
+
+.filter:hover .planet-icon {
+  transform: rotate(20deg);
+}
+
+/* ===== INTERACTIVE CARDS AND BUTTONS ===== */
+
+.game {
+  transition: transform .25s, border-color .25s, box-shadow .25s;
+}
+
+.game:hover {
+  transform: translateY(-7px);
+  border-color: #bd85ff;
+  box-shadow: 0 10px 28px #8c4be855;
+}
+
+.game .art {
+  transition: filter .25s;
+}
+
+.game:hover .art {
+  filter: brightness(1.12);
+}
+
+.play, .load, .back, .favorite {
+  transition: transform .2s, box-shadow .2s, background .2s;
+}
+
+.play:hover, .load:hover, .back:hover, .favorite:hover {
+  transform: scale(1.04);
+  box-shadow: 0 0 18px #a66bff99;
+}
+
+.search input:focus {
+  outline: none;
+  border-color: #c18cff;
+  box-shadow: 0 0 20px #a66bff77;
+}
+
+a:focus-visible, button:focus-visible, input:focus-visible {
+  outline: 3px solid #f6d365;
+  outline-offset: 3px;
+}
+
+/* ===== ROCKET AND PARTICLES ===== */
+
+#rocketCursor {
+  position: fixed;
+  left: 0;
+  top: 0;
+  z-index: 99999;
+  pointer-events: none;
+  font-size: 30px;
+  line-height: 1;
+  display: none;
+  filter: drop-shadow(0 0 7px #bd85ff);
+}
+
+.space-particle {
+  position: fixed;
+  z-index: 99998;
+  pointer-events: none;
+  border-radius: 50%;
+  animation: space-particle-fade 650ms ease-out forwards;
+}
+
+@keyframes space-particle-fade {
+  from {
+    opacity: 1;
+    transform: translate(-50%, -50%) scale(1);
+  }
+  to {
+    opacity: 0;
+    transform: translate(
+      calc(-50% + var(--dx)),
+      calc(-50% + var(--dy))
+    ) scale(0);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+</style>
+
+<script>
+(() => {
+  const reducedMotion = window.matchMedia(
+    '(prefers-reduced-motion: reduce)'
+  ).matches;
+
+  /* ===== TURN FILTERS INTO PLANETS ===== */
+
+  const planetIcons = {
+    All: '🌌',
+    Horror: '🌑',
+    Action: '☄️',
+    Racing: '🪐',
+    Puzzle: '🌍',
+    Adventure: '🌠',
+    Favorites: '⭐',
+    Recent: '🚀'
+  };
+
+  document.querySelectorAll('.filter').forEach(button => {
+    const icon = document.createElement('span');
+    icon.className = 'planet-icon';
+    icon.setAttribute('aria-hidden', 'true');
+    icon.textContent = planetIcons[button.dataset.filter] || '🪐';
+    button.prepend(icon);
+  });
+
+  /* ===== MOVING STAR FIELD ===== */
+
+  const canvas = document.createElement('canvas');
+  canvas.id = 'galaxyBackground';
+  canvas.setAttribute('aria-hidden', 'true');
+  document.body.prepend(canvas);
+
+  const ctx = canvas.getContext('2d');
+
+  if (ctx) {
+    let width = 0;
+    let height = 0;
+    let stars = [];
+
+    function resizeGalaxy() {
+      width = window.innerWidth;
+      height = window.innerHeight;
+
+      const ratio = Math.min(window.devicePixelRatio || 1, 2);
+      canvas.width = Math.round(width * ratio);
+      canvas.height = Math.round(height * ratio);
+      ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
+
+      stars = Array.from({ length: 90 }, () => ({
+        x: Math.random() * width,
+        y: Math.random() * height,
+        size: 0.5 + Math.random() * 1.8,
+        speed: 0.1 + Math.random() * 0.35,
+        brightness: 0.3 + Math.random() * 0.7
+      }));
+    }
+
+    function drawGalaxy() {
+      ctx.clearRect(0, 0, width, height);
+
+      stars.forEach(star => {
+        ctx.beginPath();
+        ctx.arc(star.x, star.y, star.size, 0, Math.PI * 2);
+        ctx.fillStyle = `rgba(225, 215, 255, ${star.brightness})`;
+        ctx.fill();
+
+        if (!reducedMotion) {
+          star.y += star.speed;
+          if (star.y > height) {
+            star.y = 0;
+            star.x = Math.random() * width;
+          }
+        }
+      });
+
+      if (!reducedMotion) requestAnimationFrame(drawGalaxy);
+    }
+
+    resizeGalaxy();
+    drawGalaxy();
+    window.addEventListener('resize', () => {
+      resizeGalaxy();
+      if (reducedMotion) drawGalaxy();
+    });
+  }
+
+  /* ===== ROCKET CURSOR ===== */
+
+  const mouseDevice = window.matchMedia(
+    '(hover: hover) and (pointer: fine)'
+  ).matches;
+
+  if (!mouseDevice || reducedMotion) return;
+
+  const rocket = document.createElement('div');
+  rocket.id = 'rocketCursor';
+  rocket.textContent = '🚀';
+  rocket.setAttribute('aria-hidden', 'true');
+  document.body.appendChild(rocket);
+
+  let lastX = null;
+  let lastY = null;
+  let angle = 0;
+  let lastFlame = 0;
+
+  function particle(x, y, color, size, dx, dy) {
+    const dot = document.createElement('div');
+    dot.className = 'space-particle';
+
+    dot.style.left = x + 'px';
+    dot.style.top = y + 'px';
+    dot.style.width = size + 'px';
+    dot.style.height = size + 'px';
+    dot.style.background = color;
+    dot.style.boxShadow = `0 0 8px ${color}`;
+    dot.style.setProperty('--dx', dx + 'px');
+    dot.style.setProperty('--dy', dy + 'px');
+
+    document.body.appendChild(dot);
+    dot.addEventListener('animationend', () => dot.remove());
+  }
+
+  document.addEventListener('mousemove', event => {
+    const x = event.clientX;
+    const y = event.clientY;
+
+    if (lastX !== null) {
+      const dx = x - lastX;
+      const dy = y - lastY;
+
+      if (Math.abs(dx) + Math.abs(dy) > 2) {
+        const direction = Math.atan2(dy, dx);
+        angle = direction * 180 / Math.PI + 45;
+
+        const now = performance.now();
+
+        if (now - lastFlame > 45) {
+          const colors = ['#ffcc33', '#ff6a00', '#ff365d'];
+          const color = colors[Math.floor(Math.random() * colors.length)];
+
+          particle(
+            x - Math.cos(direction) * 16,
+            y - Math.sin(direction) * 16,
+            color,
+            7 + Math.random() * 7,
+            -Math.cos(direction) * 25,
+            -Math.sin(direction) * 25
+          );
+
+          lastFlame = now;
+        }
+      }
+    }
+
+    rocket.style.display = 'block';
+    rocket.style.transform =
+      `translate(${x - 15}px, ${y - 15}px) rotate(${angle}deg)`;
+
+    lastX = x;
+    lastY = y;
+  });
+
+  document.addEventListener('click', event => {
+    const colors = ['#ffcc33', '#ff6a00', '#ff365d', '#b78aff', '#ffffff'];
+
+    for (let i = 0; i < 16; i++) {
+      const direction = Math.PI * 2 * i / 16;
+      const distance = 35 + Math.random() * 45;
+
+      particle(
+        event.clientX,
+        event.clientY,
+        colors[Math.floor(Math.random() * colors.length)],
+        5 + Math.random() * 8,
+        Math.cos(direction) * distance,
+        Math.sin(direction) * distance
+      );
+    }
+  });
+
+  document.addEventListener('mouseout', event => {
+    if (!event.relatedTarget) rocket.style.display = 'none';
+  });
+
+  window.addEventListener('blur', () => {
+    rocket.style.display = 'none';
+  });
+})();
+</script>
 </body>
 </html>
