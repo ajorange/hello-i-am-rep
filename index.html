@@ -1,0 +1,138 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>DarkPlay | Free Online Games</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#09090f;color:white;font-family:Arial,sans-serif}
+header{padding:22px 7%;display:flex;justify-content:space-between;align-items:center;background:#101019;border-bottom:1px solid #272238}
+.logo{font-size:27px;font-weight:900;color:#b78aff}
+.logo span{color:white}
+nav a{color:#bbb;text-decoration:none;margin-left:22px;font-size:14px}
+.hero{text-align:center;padding:65px 20px 45px;background:radial-gradient(ellipse at top,#35204f,#09090f 70%)}
+.hero h1{font-size:clamp(35px,6vw,58px);margin:0 0 12px}
+.hero h1 span{color:#b78aff}
+.hero p{color:#aaa}
+.search{margin:25px auto 0;max-width:550px}
+.search input{width:100%;padding:17px;border-radius:12px;border:1px solid #44315c;background:#171520;color:white;font-size:16px;outline:none}
+.categories{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;padding:20px}
+.categories button{background:#191722;border:1px solid #343044;color:#ddd;padding:10px 18px;border-radius:20px;cursor:pointer}
+.categories button.active,.categories button:hover{background:#8c4be8;color:white}
+main{max-width:1200px;margin:auto;padding:20px}
+.section-title{display:flex;justify-content:space-between;align-items:center}
+.section-title h2{font-size:23px}
+.section-title span{color:#a77af1;font-size:13px}
+.games{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:20px}
+.game{background:#15141f;border:1px solid #292538;border-radius:14px;overflow:hidden;transition:.2s}
+.game:hover{transform:translateY(-5px);border-color:#a56af2}
+.art{height:135px;display:flex;align-items:center;justify-content:center;font-size:55px;background:linear-gradient(135deg,#28203e,#171525)}
+.game-info{padding:14px}
+.game-info h3{margin:0 0 7px;font-size:16px}
+.game-info p{color:#999;font-size:12px;margin:0 0 12px}
+.play{width:100%;padding:10px;background:#8746d8;border:0;color:white;border-radius:8px;font-weight:bold;cursor:pointer}
+.play:hover{background:#a66bf0}
+.empty{text-align:center;color:#999;padding:50px;display:none}
+footer{text-align:center;padding:35px;color:#777;font-size:13px;margin-top:50px;border-top:1px solid #292538}
+footer a{color:#b78aff}
+</style>
+</head>
+<body>
+<header>
+  <div class="logo">DARK<span>PLAY</span></div>
+  <nav>
+    <a href="#">Home</a>
+    <a href="#games">Games</a>
+    <a href="#about">About</a>
+  </nav>
+</header>
+
+<section class="hero">
+  <h1>PLAY <span>WITHOUT LIMITS.</span></h1>
+  <p>Discover free games. No downloads. Just play.</p>
+  <div class="search">
+    <input id="search" type="text" placeholder="Search for games..." />
+  </div>
+</section>
+
+<div class="categories">
+  <button class="active" data-category="All">All Games</button>
+  <button data-category="Horror">Horror</button>
+  <button data-category="Action">Action</button>
+  <button data-category="Racing">Racing</button>
+  <button data-category="Puzzle">Puzzle</button>
+  <button data-category="Adventure">Adventure</button>
+</div>
+
+<main id="games">
+  <div class="section-title">
+    <h2>Explore Games</h2>
+    <span>FREE TO PLAY</span>
+  </div>
+  <div class="games" id="gameGrid">
+    <article class="game" data-category="Horror">
+      <div class="art">👻</div>
+      <div class="game-info"><h3>Horror Games</h3><p>Category collection</p><button class="play">Coming Soon</button></div>
+    </article>
+    <article class="game" data-category="Action">
+      <div class="art">⚔️</div>
+      <div class="game-info"><h3>Action Games</h3><p>Category collection</p><button class="play">Coming Soon</button></div>
+    </article>
+    <article class="game" data-category="Racing">
+      <div class="art">🏎️</div>
+      <div class="game-info"><h3>Racing Games</h3><p>Category collection</p><button class="play">Coming Soon</button></div>
+    </article>
+    <article class="game" data-category="Puzzle">
+      <div class="art">🧩</div>
+      <div class="game-info"><h3>Puzzle Games</h3><p>Category collection</p><button class="play">Coming Soon</button></div>
+    </article>
+    <article class="game" data-category="Adventure">
+      <div class="art">🗺️</div>
+      <div class="game-info"><h3>Adventure Games</h3><p>Category collection</p><button class="play">Coming Soon</button></div>
+    </article>
+    <article class="game" data-category="Action">
+      <div class="art">🎯</div>
+      <div class="game-info"><h3>Shooting Games</h3><p>Category collection</p><button class="play">Coming Soon</button></div>
+    </article>
+  </div>
+  <div class="empty" id="empty">No games found. Try another search!</div>
+</main>
+
+<footer id="about">
+  <div class="logo">DARK<span>PLAY</span></div>
+  <p>Your next favorite game is waiting.</p>
+  <p>© 2026 DarkPlay. All rights reserved.</p>
+</footer>
+
+<script>
+const search = document.getElementById('search');
+const cards = [...document.querySelectorAll('.game')];
+const buttons = [...document.querySelectorAll('.categories button')];
+const empty = document.getElementById('empty');
+let category = 'All';
+
+function filterGames(){
+  const term = search.value.toLowerCase();
+  let count = 0;
+  cards.forEach(card => {
+    const matchesCategory = category === 'All' || card.dataset.category === category;
+    const matchesSearch = card.innerText.toLowerCase().includes(term);
+    card.style.display = matchesCategory && matchesSearch ? '' : 'none';
+    if(matchesCategory && matchesSearch) count++;
+  });
+  empty.style.display = count ? 'none' : 'block';
+}
+search.addEventListener('input',filterGames);
+buttons.forEach(button => {
+  button.addEventListener('click',()=>{
+    category = button.dataset.category;
+    buttons.forEach(b=>b.classList.remove('active'));
+    button.classList.add('active');
+    filterGames();
+  });
+});
+</script>
+</body>
+</html>
