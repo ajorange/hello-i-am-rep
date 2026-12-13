@@ -1,898 +1,990 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="theme-color" content="#090714">
-<meta name="description" content="Explore free browser games with Astro on DarkPlay.">
-<title>DarkPlay | Cosmic Arcade</title>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
 
-<style>
-:root {
-  color-scheme: dark;
-  --purple: #b78aff;
-  --cyan: #78f4ff;
-  --pink: #ff77bf;
-  --panel: rgba(22, 17, 42, .9);
-}
+  <!-- SEO & Social Meta Tags -->
+  <title>DarkPlay | Free Online Games & Cosmic Arcade</title>
+  <meta name="description" content="Play over 100+ free unblocked web games directly in your browser. DarkPlay features top horror, action, racing, and 3D arcade games with no downloads." />
+  <meta name="keywords" content="darkplay, free games, online games, unblocked games, horror browser games, slope, moto x3m, play online free" />
+  <meta name="theme-color" content="#9b5cf6" />
 
-* { box-sizing: border-box; }
+  <!-- Open Graph -->
+  <meta property="og:type" content="website" />
+  <meta property="og:url" content="https://darkplay.pages.dev/" />
+  <meta property="og:title" content="DarkPlay | Play Free Online Games" />
+  <meta property="og:description" content="Instant browser play. 100+ free games. No installs. Powered by Astro." />
+  <meta property="og:image" content="https://img.gamemonetize.com/1bk7ejbvc36nqz88c6wps8sed8ruk3wz/512x384.jpg" />
 
-body {
-  margin: 0;
-  background: #090714;
-  color: #fff;
-  font-family: Arial, sans-serif;
-  min-height: 100vh;
-}
+  <!-- Favicon -->
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🚀</text></svg>">
 
-button, input, a { font: inherit; }
-button { cursor: pointer; }
-a { color: inherit; }
+  <style>
+    :root {
+      --bg: #09090f;
+      --card-bg: #141320;
+      --card-border: #262238;
+      --primary: #9b5cf6;
+      --primary-hover: #b07cfa;
+      --accent: #ff477e;
+      --cyan: #00f0ff;
+      --text: #ffffff;
+      --text-muted: #9e9cb0;
+    }
 
-#space {
-  position: fixed;
-  inset: 0;
-  z-index: -1;
-  width: 100%;
-  height: 100%;
-  pointer-events: none;
-}
+    * { box-sizing: border-box; }
 
-header {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 12px;
-  padding: 16px 6%;
-  background: rgba(10, 8, 22, .92);
-  border-bottom: 1px solid #41305d;
-}
+    /* HIDE DEFAULT MOUSE ON DESKTOP */
+    @media (pointer: fine) {
+      body, a, button, input, div {
+        cursor: none !important;
+      }
+    }
 
-.logo {
-  font-size: 25px;
-  font-weight: 900;
-  letter-spacing: 2px;
-  color: var(--purple);
-}
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+      overflow-x: hidden;
+    }
 
-.logo span { color: white; }
+    /* ROCKET CURSOR */
+    .rocket-cursor {
+      position: fixed;
+      top: -100px;
+      left: -100px;
+      width: 34px;
+      height: 34px;
+      pointer-events: none;
+      z-index: 999999;
+      transform: translate(-50%, -50%) rotate(0deg);
+      transition: transform 0.04s ease-out;
+      will-change: transform, top, left;
+      filter: drop-shadow(0 0 8px rgba(155, 92, 246, 0.8));
+    }
 
-.controls {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 8px;
-}
+    /* FLAME EXHAUST PARTICLES */
+    .flame-particle {
+      position: fixed;
+      border-radius: 50%;
+      pointer-events: none;
+      z-index: 999998;
+      transform: translate(-50%, -50%);
+      animation: flameAnim 0.45s ease-out forwards;
+    }
+    @keyframes flameAnim {
+      0% { opacity: 1; transform: translate(-50%, -50%) scale(1); }
+      100% { opacity: 0; transform: translate(-50%, -50%) scale(0.1); }
+    }
 
-.control, .warp, .more, .ship {
-  border: 1px solid #7651aa;
-  color: white;
-  background: #211937;
-  border-radius: 12px;
-  padding: 10px 13px;
-  font-weight: bold;
-  transition: transform .2s, box-shadow .2s;
-}
+    /* EXPLOSION SPARK PARTICLES */
+    .boom-spark {
+      position: fixed;
+      border-radius: 50%;
+      pointer-events: none;
+      z-index: 999998;
+      will-change: transform, opacity;
+      animation: boomAnim 0.6s cubic-bezier(0.1, 0.8, 0.3, 1) forwards;
+    }
+    @keyframes boomAnim {
+      0% { opacity: 1; transform: translate(var(--tx0), var(--ty0)) scale(1.4); }
+      100% { opacity: 0; transform: translate(var(--tx1), var(--ty1)) scale(0); }
+    }
 
-.control:hover, .warp:hover, .more:hover, .ship:hover {
-  transform: translateY(-2px);
-  box-shadow: 0 0 18px #9b5cf6;
-}
+    /* SHOCKWAVE RING */
+    .shockwave {
+      position: fixed;
+      border-radius: 50%;
+      border: 2px solid #ff477e;
+      pointer-events: none;
+      z-index: 999997;
+      transform: translate(-50%, -50%) scale(0.1);
+      animation: shockAnim 0.45s ease-out forwards;
+    }
+    @keyframes shockAnim {
+      0% { transform: translate(-50%, -50%) scale(0.1); opacity: 1; border-color: #00f0ff; }
+      50% { border-color: #ff477e; }
+      100% { transform: translate(-50%, -50%) scale(1.8); opacity: 0; border-color: #9b5cf6; }
+    }
 
-#rank {
-  color: #ffe08b;
-  font-size: 14px;
-  font-weight: bold;
-}
+    /* HEADER */
+    header {
+      padding: 16px 6%;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      background: rgba(16, 16, 25, 0.85);
+      backdrop-filter: blur(12px);
+      border-bottom: 1px solid var(--card-border);
+      position: sticky;
+      top: 0;
+      z-index: 100;
+    }
+    .logo {
+      font-size: 26px;
+      font-weight: 900;
+      color: var(--primary);
+      text-decoration: none;
+      letter-spacing: 1px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .logo span { color: white; }
+    .logo-badge {
+      font-size: 11px;
+      background: #251d3b;
+      color: var(--cyan);
+      border: 1px solid #4a3478;
+      padding: 3px 8px;
+      border-radius: 12px;
+      font-weight: bold;
+    }
+    nav a {
+      color: var(--text-muted);
+      text-decoration: none;
+      margin-left: 20px;
+      font-size: 14px;
+      font-weight: 600;
+      transition: color 0.2s;
+    }
+    nav a:hover { color: var(--primary); }
 
-.hero {
-  text-align: center;
-  padding: 38px 20px 15px;
-  background: radial-gradient(ellipse at top, #372053aa, transparent 72%);
-}
+    /* HERO & ASTRO MASCOT */
+    .hero {
+      position: relative;
+      padding: 50px 20px 30px;
+      background: radial-gradient(ellipse at top, #2e184b, var(--bg) 75%);
+      overflow: hidden;
+    }
+    .hero-container {
+      max-width: 1000px;
+      margin: auto;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 40px;
+      flex-wrap: wrap;
+    }
+    .hero-text {
+      flex: 1;
+      min-width: 320px;
+      text-align: left;
+    }
+    .hero-badge {
+      display: inline-block;
+      background: rgba(155, 92, 246, 0.15);
+      border: 1px solid var(--primary);
+      color: var(--primary-hover);
+      padding: 5px 14px;
+      border-radius: 20px;
+      font-size: 11px;
+      font-weight: 800;
+      letter-spacing: 1px;
+      margin-bottom: 12px;
+    }
+    .hero h1 {
+      font-size: clamp(32px, 5vw, 50px);
+      margin: 0;
+      font-weight: 900;
+      line-height: 1.15;
+    }
+    .hero h1 span {
+      background: linear-gradient(135deg, #b78aff, #ff477e);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+    .hero p {
+      color: var(--text-muted);
+      font-size: 15px;
+      margin: 12px 0 0;
+      line-height: 1.5;
+    }
 
-.astro {
-  display: inline-block;
-  border: 0;
-  background: transparent;
-  font-size: 75px;
-  animation: float 4s ease-in-out infinite;
-}
+    .mascot-wrap {
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+    .mascot-svg {
+      width: 160px;
+      height: 180px;
+      animation: floatZeroG 4s ease-in-out infinite;
+      filter: drop-shadow(0 15px 25px rgba(155, 92, 246, 0.4));
+      cursor: pointer;
+      transition: transform 0.3s;
+    }
+    .mascot-svg:hover {
+      transform: scale(1.08) rotate(-4deg);
+    }
+    .mascot-speech {
+      background: #1a172c;
+      border: 1px solid #433261;
+      color: #e0dcf5;
+      padding: 8px 14px;
+      border-radius: 12px;
+      font-size: 12px;
+      font-weight: 700;
+      margin-top: 10px;
+      position: relative;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.4);
+    }
+    .mascot-speech::before {
+      content: "";
+      position: absolute;
+      top: -6px;
+      left: 50%;
+      transform: translateX(-50%);
+      border-width: 0 6px 6px 6px;
+      border-style: solid;
+      border-color: transparent transparent #433261 transparent;
+    }
 
-@keyframes float {
-  50% { transform: translateY(-10px); }
-}
+    @keyframes floatZeroG {
+      0%, 100% { transform: translateY(0px) rotate(0deg); }
+      50% { transform: translateY(-12px) rotate(2deg); }
+    }
 
-#astroMessage {
-  color: #ded1ff;
-  font-size: 14px;
-  min-height: 20px;
-}
+    /* SEARCH BAR */
+    .search-wrapper {
+      margin: 25px auto 0;
+      max-width: 580px;
+      position: relative;
+    }
+    .search-wrapper input {
+      width: 100%;
+      padding: 16px 20px 16px 48px;
+      border-radius: 14px;
+      border: 1px solid #3c3258;
+      background: #151322;
+      color: white;
+      font-size: 15px;
+      outline: none;
+      transition: all 0.2s;
+    }
+    .search-wrapper input:focus {
+      border-color: var(--primary);
+      box-shadow: 0 0 20px rgba(155, 92, 246, 0.3);
+    }
+    .search-icon {
+      position: absolute;
+      left: 18px;
+      top: 50%;
+      transform: translateY(-50%);
+      font-size: 18px;
+      color: #6b6685;
+      pointer-events: none;
+    }
 
-h1 {
-  margin: 12px 0;
-  font-size: clamp(30px, 5vw, 54px);
-  letter-spacing: 1px;
-}
+    /* CATEGORIES & TABS */
+    .categories {
+      display: flex;
+      gap: 10px;
+      justify-content: center;
+      flex-wrap: wrap;
+      padding: 20px;
+      max-width: 1100px;
+      margin: auto;
+    }
+    .categories button {
+      background: var(--card-bg);
+      border: 1px solid var(--card-border);
+      color: #d1cfe2;
+      padding: 9px 18px;
+      border-radius: 20px;
+      cursor: pointer;
+      font-size: 13px;
+      font-weight: 600;
+      transition: all 0.2s;
+    }
+    .categories button:hover {
+      border-color: var(--primary);
+      color: white;
+    }
+    .categories button.active {
+      background: var(--primary);
+      border-color: var(--primary);
+      color: white;
+    }
 
-h1 span {
-  color: var(--purple);
-  text-shadow: 0 0 22px #974dff;
-}
+    /* MAIN CONTAINER */
+    main {
+      max-width: 1300px;
+      margin: auto;
+      padding: 20px;
+    }
+    .section-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 22px;
+      border-bottom: 1px solid #1a1728;
+      padding-bottom: 12px;
+    }
+    .section-head h2 {
+      font-size: 20px;
+      margin: 0;
+      font-weight: 800;
+    }
+    .game-count {
+      color: var(--primary);
+      font-size: 13px;
+      font-weight: 700;
+    }
 
-.hero p { color: #c7bed9; }
+    /* GAME GRID */
+    .games {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(205px, 1fr));
+      gap: 20px;
+    }
+    .game-card {
+      background: var(--card-bg);
+      border: 1px solid var(--card-border);
+      border-radius: 14px;
+      overflow: hidden;
+      transition: transform 0.25s, border-color 0.25s, box-shadow 0.25s;
+      display: flex;
+      flex-direction: column;
+      position: relative;
+    }
+    .game-card:hover {
+      transform: translateY(-6px);
+      border-color: var(--primary);
+      box-shadow: 0 12px 28px rgba(0, 0, 0, 0.6);
+    }
+    .thumb-wrap {
+      position: relative;
+      width: 100%;
+      height: 140px;
+      background: #1b192e;
+      overflow: hidden;
+    }
+    .thumb-wrap img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+      transition: transform 0.3s;
+    }
+    .game-card:hover .thumb-wrap img {
+      transform: scale(1.05);
+    }
 
-.search-row {
-  display: flex;
-  justify-content: center;
-  flex-wrap: wrap;
-  gap: 10px;
-  max-width: 720px;
-  margin: 22px auto;
-}
+    .fav-btn {
+      position: absolute;
+      top: 8px;
+      right: 8px;
+      background: rgba(10, 10, 20, 0.75);
+      border: 1px solid rgba(255, 255, 255, 0.15);
+      color: #aaa;
+      border-radius: 50%;
+      width: 32px;
+      height: 32px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      font-size: 14px;
+      backdrop-filter: blur(4px);
+      transition: all 0.2s;
+      z-index: 2;
+    }
+    .fav-btn.active {
+      color: var(--accent);
+      border-color: var(--accent);
+      background: rgba(255, 71, 126, 0.2);
+    }
 
-#search {
-  flex: 1;
-  min-width: 230px;
-  padding: 14px;
-  border: 1px solid #72509e;
-  border-radius: 12px;
-  background: #171324;
-  color: white;
-}
+    .game-body {
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      flex-grow: 1;
+      justify-content: space-between;
+    }
+    .game-body h3 {
+      margin: 0 0 6px;
+      font-size: 15px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      font-weight: 700;
+    }
+    .game-meta {
+      display: flex;
+      justify-content: space-between;
+      color: var(--text-muted);
+      font-size: 11px;
+      text-transform: uppercase;
+      font-weight: 700;
+      margin-bottom: 12px;
+    }
+    .play-link {
+      display: block;
+      width: 100%;
+      text-align: center;
+      background: var(--primary);
+      color: white;
+      text-decoration: none;
+      padding: 9px;
+      border-radius: 8px;
+      font-weight: 700;
+      font-size: 13px;
+      transition: background 0.2s;
+    }
+    .play-link:hover {
+      background: var(--primary-hover);
+    }
 
-.warp {
-  background: linear-gradient(120deg, #8838d5, #e84c9a);
-}
+    .state-box {
+      grid-column: 1 / -1;
+      text-align: center;
+      padding: 60px 20px;
+      color: var(--text-muted);
+    }
+    .state-box h3 { color: white; margin-bottom: 8px; }
 
-.planet-row {
-  display: flex;
-  justify-content: center;
-  flex-wrap: wrap;
-  gap: 16px;
-  padding: 20px;
-}
+    /* FOOTER & TRUST/LEGAL */
+    footer {
+      border-top: 1px solid var(--card-border);
+      background: #0b0b14;
+      padding: 45px 20px 30px;
+      margin-top: 70px;
+      text-align: center;
+    }
+    .footer-links {
+      display: flex;
+      justify-content: center;
+      gap: 20px;
+      flex-wrap: wrap;
+      margin: 20px 0;
+    }
+    .footer-links button {
+      background: none;
+      border: none;
+      color: var(--text-muted);
+      cursor: pointer;
+      font-size: 13px;
+      font-weight: 600;
+      transition: color 0.2s;
+    }
+    .footer-links button:hover { color: var(--primary); }
+    .footer-copy {
+      color: #5d5a73;
+      font-size: 12px;
+      max-width: 600px;
+      margin: auto;
+      line-height: 1.6;
+    }
 
-.planet {
-  background: transparent;
-  color: #ddd5f0;
-  border: 0;
-  min-width: 75px;
-  padding: 6px;
-  font-size: 13px;
-  font-weight: bold;
-}
+    /* LEGAL MODAL */
+    .legal-modal {
+      display: none;
+      position: fixed;
+      top: 0; left: 0;
+      width: 100%; height: 100%;
+      background: rgba(0, 0, 0, 0.85);
+      backdrop-filter: blur(8px);
+      z-index: 999;
+      justify-content: center;
+      align-items: center;
+      padding: 20px;
+    }
+    .legal-modal.open { display: flex; }
+    .modal-content {
+      background: #141221;
+      border: 1px solid var(--card-border);
+      border-radius: 16px;
+      max-width: 620px;
+      width: 100%;
+      max-height: 80vh;
+      overflow-y: auto;
+      padding: 30px;
+      position: relative;
+    }
+    .modal-close {
+      position: absolute;
+      top: 18px; right: 18px;
+      background: #25223a;
+      border: none;
+      color: white;
+      width: 32px; height: 32px;
+      border-radius: 50%;
+      cursor: pointer;
+      font-weight: bold;
+    }
+    .modal-body h2 { margin-top: 0; color: var(--primary); }
+    .modal-body p { color: #b2aec9; line-height: 1.6; font-size: 14px; }
 
-.orb {
-  display: block;
-  width: 48px;
-  height: 48px;
-  margin: 0 auto 9px;
-  border-radius: 50%;
-  background: radial-gradient(circle at 30% 25%, #fff, var(--color), #171020);
-  box-shadow: 0 0 18px var(--color);
-  transition: transform .2s, box-shadow .2s;
-}
-
-.planet:hover .orb,
-.planet.active .orb {
-  transform: scale(1.15);
-  box-shadow: 0 0 28px var(--color);
-}
-
-.planet.active { color: white; }
-
-main {
-  max-width: 1200px;
-  margin: auto;
-  padding: 20px;
-}
-
-.section-head {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: 10px;
-}
-
-#status { color: #c6b5e2; }
-
-.games {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
-  gap: 18px;
-}
-
-.game {
-  overflow: hidden;
-  border: 1px solid #41305d;
-  border-radius: 14px;
-  background: var(--panel);
-  transition: transform .2s, border-color .2s;
-}
-
-.game:hover {
-  transform: translateY(-5px);
-  border-color: var(--cyan);
-}
-
-.game img {
-  display: block;
-  width: 100%;
-  height: 135px;
-  object-fit: cover;
-  background: #211833;
-}
-
-.game-info { padding: 13px; }
-.game h3 { margin: 0 0 7px; font-size: 15px; }
-.game p { color: #b9abc9; font-size: 12px; }
-
-.game-actions {
-  display: flex;
-  gap: 6px;
-}
-
-.play {
-  flex: 1;
-  text-align: center;
-  background: #8746d8;
-  color: white;
-  padding: 9px;
-  border-radius: 8px;
-  text-decoration: none;
-  font-weight: bold;
-}
-
-.favorite {
-  color: #fff;
-  background: #2c2140;
-  border: 1px solid #705192;
-  border-radius: 8px;
-  padding: 7px 10px;
-  font-size: 18px;
-}
-
-.favorite.selected { color: #ff87bd; }
-
-.more-wrap { text-align: center; margin-top: 26px; }
-
-footer {
-  margin-top: 50px;
-  padding: 30px;
-  text-align: center;
-  border-top: 1px solid #41305d;
-  color: #b9abc9;
-}
-
-dialog {
-  background: #171126;
-  color: white;
-  border: 1px solid #9b5cf6;
-  border-radius: 16px;
-  max-width: 450px;
-  width: 90%;
-}
-
-dialog::backdrop { background: #000b; }
-
-.ship-list {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 10px;
-  margin: 20px 0;
-}
-
-#rocket {
-  display: none;
-  position: fixed;
-  z-index: 9999;
-  pointer-events: none;
-  font-size: 28px;
-  line-height: 1;
-  transform: translate(-50%, -50%);
-}
-
-.particle {
-  position: fixed;
-  z-index: 9998;
-  pointer-events: none;
-  width: 8px;
-  height: 8px;
-  border-radius: 50%;
-  background: var(--particle, orange);
-  box-shadow: 0 0 10px var(--particle, orange);
-  animation: fade .6s forwards;
-}
-
-@keyframes fade {
-  to {
-    opacity: 0;
-    transform: translate(var(--dx, 0px), var(--dy, 0px)) scale(.2);
-  }
-}
-
-.meteor {
-  position: fixed;
-  top: -60px;
-  z-index: 500;
-  border: 0;
-  background: transparent;
-  font-size: 40px;
-  animation: fall 6s linear forwards;
-}
-
-@keyframes fall {
-  to { transform: translateY(calc(100vh + 100px)) rotate(360deg); }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  *, *::before, *::after {
-    animation-duration: .01ms !important;
-    animation-iteration-count: 1 !important;
-    transition-duration: .01ms !important;
-  }
-}
-
-@media (max-width: 500px) {
-  .games { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .game img { height: 110px; }
-}
-</style>
+    @media (max-width: 768px) {
+      .hero-text { text-align: center; }
+      .mascot-svg { width: 130px; height: 150px; }
+      .rocket-cursor { display: none !important; }
+    }
+  </style>
 </head>
-
 <body>
 
-<canvas id="space" aria-hidden="true"></canvas>
-<div id="rocket" aria-hidden="true">🚀</div>
+<!-- THE ROCKET CURSOR ELEMENT -->
+<div id="rocketCursor" class="rocket-cursor">
+  <svg viewBox="0 0 40 40" fill="none" xmlns="http://www.w3.org/2000/svg">
+    <!-- Main Nose & Fuselage -->
+    <path d="M20 2 Q28 14 26 28 L14 28 Q12 14 20 2 Z" fill="#ffffff" />
+    <path d="M20 2 Q28 14 26 28 L20 28 Z" fill="#cfc8ee" />
+    <!-- Cyber Wings -->
+    <path d="M14 20 L6 29 L14 28 Z" fill="#9b5cf6" />
+    <path d="M26 20 L34 29 L26 28 Z" fill="#ff477e" />
+    <!-- Glass Window Cockpit -->
+    <circle cx="20" cy="14" r="4.5" fill="#09090f" stroke="#00f0ff" stroke-width="1.5" />
+    <!-- Engine Core Nozzle -->
+    <rect x="17" y="28" width="6" height="3" rx="1.5" fill="#ffaa00" />
+  </svg>
+</div>
 
 <header>
-  <div class="logo">DARK<span>PLAY</span></div>
-
-  <div class="controls">
-    <span id="rank">Space Cadet · 0 XP</span>
-    <button class="control" id="soundButton" type="button">🔇 Sound off</button>
-    <button class="control" id="defenseButton" type="button">☄️ Defense off</button>
-    <button class="control" id="hangarButton" type="button">🛸 Hangar</button>
-  </div>
+  <a href="#" class="logo">
+    DARK<span>PLAY</span>
+    <span class="logo-badge">PRO</span>
+  </a>
+  <nav>
+    <a href="#games" onclick="switchCategory('All')">Catalog</a>
+    <a href="#games" onclick="switchCategory('Horror')">Horror</a>
+    <a href="#games" onclick="showFavorites()">Favorites (<span id="favCount">0</span>)</a>
+  </nav>
 </header>
 
 <section class="hero">
-  <button class="astro" id="astro" type="button" aria-label="Talk to Astro">👨‍🚀</button>
-  <div id="astroMessage">Astro: Ready to explore, Captain?</div>
+  <div class="hero-container">
+    
+    <div class="hero-text">
+      <div class="hero-badge">🚀 ZERO DOWNLOADS • INSTANT PLAY</div>
+      <h1>PLAY BROWSER GAMES <span>WITHOUT LIMITS.</span></h1>
+      <p>Fly through 100+ unblocked action, horror, and driving web games running smoothly in your browser.</p>
+      
+      <div class="search-wrapper">
+        <span class="search-icon">🔍</span>
+        <input type="text" id="searchInput" placeholder="Search games (e.g. FNAF, Slope, Moto, Drift)..." />
+      </div>
+    </div>
 
-  <h1>PLAY <span>WITHOUT LIMITS.</span></h1>
-  <p>Explore free browser games across the galaxy.</p>
+    <!-- ASTRO THE MASCOT -->
+    <div class="mascot-wrap">
+      <svg class="mascot-svg" viewBox="0 0 200 220" fill="none" xmlns="http://www.w3.org/2000/svg" onclick="cheerMascot()">
+        <defs>
+          <linearGradient id="visorGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+            <stop offset="0%" stop-color="#9b5cf6" />
+            <stop offset="50%" stop-color="#ff477e" />
+            <stop offset="100%" stop-color="#00f0ff" />
+          </linearGradient>
+          <linearGradient id="suitGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+            <stop offset="0%" stop-color="#2a2542" />
+            <stop offset="100%" stop-color="#12101e" />
+          </linearGradient>
+        </defs>
 
-  <div class="search-row">
-    <input id="search" type="search" placeholder="Search loaded games..." aria-label="Search games">
-    <button class="warp" id="warpButton" type="button">⚡ WARP DRIVE</button>
+        <rect x="50" y="110" width="22" height="50" rx="10" fill="#3b315c" />
+        <rect x="128" y="110" width="22" height="50" rx="10" fill="#3b315c" />
+        <path d="M55 160 Q61 185 61 175 Q61 185 67 160 Z" fill="#00f0ff" opacity="0.8" />
+        <path d="M133 160 Q139 185 139 175 Q139 185 145 160 Z" fill="#00f0ff" opacity="0.8" />
+
+        <path d="M60 110 Q100 95 140 110 L145 170 Q100 180 55 170 Z" fill="url(#suitGrad)" stroke="#4a3b70" stroke-width="3" />
+        <circle cx="100" cy="135" r="12" fill="#141122" stroke="#9b5cf6" stroke-width="2" />
+        <polygon points="100,128 107,139 93,139" fill="#00f0ff" />
+
+        <path d="M58 115 Q35 135 48 155 Q55 145 62 130 Z" fill="#25203b" stroke="#4a3b70" stroke-width="2" />
+        <path d="M142 115 Q165 135 152 155 Q145 145 138 130 Z" fill="#25203b" stroke="#4a3b70" stroke-width="2" />
+
+        <circle cx="100" cy="65" r="48" fill="#1b172d" stroke="#5a4785" stroke-width="4" />
+        <circle cx="100" cy="65" r="44" fill="#0e0c18" />
+
+        <rect x="68" y="45" width="64" height="42" rx="18" fill="url(#visorGrad)" />
+        <ellipse cx="88" cy="54" rx="14" ry="5" fill="#ffffff" opacity="0.4" />
+
+        <line x1="100" y1="17" x2="100" y2="5" stroke="#9b5cf6" stroke-width="3" />
+        <circle cx="100" cy="5" r="5" fill="#ff477e" />
+        <circle cx="100" cy="5" r="8" fill="#ff477e" opacity="0.3" />
+
+        <polygon points="30,40 33,48 41,51 33,54 30,62 27,54 19,51 27,48" fill="#ff477e" opacity="0.7" />
+        <polygon points="170,80 172,85 177,87 172,89 170,94 168,89 163,87 168,85" fill="#00f0ff" opacity="0.8" />
+      </svg>
+      <div class="mascot-speech" id="mascotText">"Astro says: Blast off! Click anywhere to detonate!"</div>
+    </div>
+
   </div>
 </section>
 
-<nav class="planet-row" aria-label="Game categories">
-  <button class="planet active" data-filter="All" type="button">
-    <span class="orb" style="--color:#28d6ff"></span>All games
-  </button>
-  <button class="planet" data-filter="Horror" type="button">
-    <span class="orb" style="--color:#ff477e"></span>Horror
-  </button>
-  <button class="planet" data-filter="Action" type="button">
-    <span class="orb" style="--color:#a45bff"></span>Action
-  </button>
-  <button class="planet" data-filter="Racing" type="button">
-    <span class="orb" style="--color:#ff9b36"></span>Racing
-  </button>
-  <button class="planet" data-filter="Puzzle" type="button">
-    <span class="orb" style="--color:#5ce4a5"></span>Puzzle
-  </button>
-  <button class="planet" data-filter="Favorites" type="button">
-    <span class="orb" style="--color:#ff79c5"></span>Favorites
-  </button>
-  <button class="planet" data-filter="Recent" type="button">
-    <span class="orb" style="--color:#92a0ff"></span>Recent
-  </button>
-</nav>
+<!-- CATEGORY FILTER PILLS -->
+<div class="categories" id="categoryBar">
+  <button class="active" onclick="switchCategory('All', this)">All Games</button>
+  <button onclick="switchCategory('Horror', this)">👻 Horror</button>
+  <button onclick="switchCategory('Action', this)">⚔️ Action</button>
+  <button onclick="switchCategory('Racing', this)">🏎️ Racing</button>
+  <button onclick="switchCategory('Shooting', this)">🎯 Shooting</button>
+  <button onclick="showFavorites(this)">❤️ Favorites</button>
+  <button onclick="showRecent(this)">🕒 Recently Played</button>
+</div>
 
-<main>
+<main id="games">
   <div class="section-head">
-    <h2 id="sectionTitle">Cosmic Catalog</h2>
-    <span id="status" aria-live="polite">Loading games...</span>
+    <h2 id="sectionTitle">Featured Games</h2>
+    <span class="game-count" id="countDisplay">Loading catalog...</span>
   </div>
 
-  <p>Search and categories cover games loaded so far.</p>
-  <div class="games" id="gameGrid"></div>
-
-  <div class="more-wrap">
-    <button class="more" id="loadMore" type="button">Load more games</button>
+  <div class="games" id="gameGrid">
+    <div class="state-box">
+      <h3>Connecting to game servers...</h3>
+      <p>Loading over 100 playable browser games.</p>
+    </div>
   </div>
 </main>
 
 <footer>
-  <strong>DarkPlay</strong> · Explore with Astro 🚀
-  <p>Games are provided by third-party developers and services.</p>
+  <div class="logo" style="justify-content: center;">DARK<span>PLAY</span></div>
+  <p style="color: #8c88a8; font-size: 14px; margin: 8px 0 16px;">The atmospheric browser arcade. Curated by Astro.</p>
+
+  <div class="footer-links">
+    <button onclick="openLegal('privacy')">Privacy Policy</button>
+    <button onclick="openLegal('terms')">Terms of Service</button>
+    <button onclick="openLegal('dmca')">DMCA / Copyright</button>
+    <button onclick="openLegal('contact')">Contact Us</button>
+  </div>
+
+  <p class="footer-copy">
+    DarkPlay does not claim ownership of games embedded from third-party publisher networks. All trademarks, game assets, and media belong to their respective developers and licensors.<br>
+    © 2026 DarkPlay Arcade. Built for web gaming.
+  </p>
 </footer>
 
-<dialog id="hangar">
-  <h2>🛸 Ship Hangar</h2>
-  <p>Choose your cursor. Solar Striker unlocks at 400 XP.</p>
-  <div class="ship-list">
-    <button class="ship" data-ship="🚀" type="button">🚀 Pioneer</button>
-    <button class="ship" data-ship="🛸" type="button">🛸 Saucer</button>
-    <button class="ship" data-ship="✈️" type="button">✈️ Phantom</button>
-    <button class="ship" data-ship="🌟" type="button">🌟 Solar Striker</button>
+<!-- LEGAL POLICY MODAL -->
+<div class="legal-modal" id="legalModal">
+  <div class="modal-content">
+    <button class="modal-close" onclick="closeLegal()">✕</button>
+    <div class="modal-body" id="modalBody"></div>
   </div>
-  <button class="control" id="closeHangar" type="button">Close</button>
-</dialog>
+</div>
 
 <script>
-/* ---------- Storage ---------- */
-function readStorage(key, fallback) {
+/* =========================================
+   1. ROCKET CURSOR WITH FLAMES & EXPLOSIONS
+========================================= */
+const rocket = document.getElementById('rocketCursor');
+let lastX = -100, lastY = -100;
+let currentAngle = 0;
+let flameThrottle = 0;
+
+window.addEventListener('mousemove', (e) => {
+  const x = e.clientX;
+  const y = e.clientY;
+
+  const dx = x - lastX;
+  const dy = y - lastY;
+  const dist = Math.hypot(dx, dy);
+
+  // Smoothly rotate rocket in the direction of mouse movement
+  if (dist > 3) {
+    const targetAngle = Math.atan2(dy, dx) * (180 / Math.PI) + 90; // offset so nose points forward
+    currentAngle = targetAngle;
+    
+    // Spawn rocket flame exhaust
+    const now = Date.now();
+    if (now - flameThrottle > 28) {
+      spawnRocketFlame(x, y, currentAngle);
+      flameThrottle = now;
+    }
+
+    lastX = x;
+    lastY = y;
+  }
+
+  rocket.style.left = x + 'px';
+  rocket.style.top = y + 'px';
+  rocket.style.transform = `translate(-50%, -50%) rotate(${currentAngle}deg)`;
+});
+
+// SPAWN EXHAUST FLAMES
+function spawnRocketFlame(x, y, angleDeg) {
+  const rad = (angleDeg - 90) * (Math.PI / 180);
+  // emit from back of rocket
+  const backX = x - Math.cos(rad) * 16;
+  const backY = y - Math.sin(rad) * 16;
+
+  const particle = document.createElement('div');
+  particle.className = 'flame-particle';
+  
+  const colors = ['#ffea00', '#ff6600', '#ff0055', '#9b5cf6', '#00f0ff'];
+  const color = colors[Math.floor(Math.random() * colors.length)];
+  const size = Math.floor(Math.random() * 8) + 6;
+
+  particle.style.width = size + 'px';
+  particle.style.height = size + 'px';
+  particle.style.background = color;
+  particle.style.boxShadow = `0 0 10px ${color}`;
+  particle.style.left = (backX + (Math.random() * 6 - 3)) + 'px';
+  particle.style.top = (backY + (Math.random() * 6 - 3)) + 'px';
+
+  document.body.appendChild(particle);
+  setTimeout(() => particle.remove(), 450);
+}
+
+// CLICK DETONATION / EXPLOSION
+window.addEventListener('click', (e) => {
+  createRocketExplosion(e.clientX, e.clientY);
+});
+
+function createRocketExplosion(x, y) {
+  // 1. Shockwave Ring
+  const ring = document.createElement('div');
+  ring.className = 'shockwave';
+  const ringSize = 70;
+  ring.style.width = ringSize + 'px';
+  ring.style.height = ringSize + 'px';
+  ring.style.left = x + 'px';
+  ring.style.top = y + 'px';
+  document.body.appendChild(ring);
+  setTimeout(() => ring.remove(), 450);
+
+  // 2. Blast Sparks (18 particles)
+  const count = 18;
+  const colors = ['#ffea00', '#ff477e', '#00f0ff', '#ffffff', '#9b5cf6', '#ff8800'];
+
+  for (let i = 0; i < count; i++) {
+    const spark = document.createElement('div');
+    spark.className = 'boom-spark';
+    
+    const angle = (Math.PI * 2 / count) * i + (Math.random() * 0.4);
+    const speed = Math.random() * 55 + 25;
+    const size = Math.random() * 7 + 4;
+    const color = colors[Math.floor(Math.random() * colors.length)];
+
+    spark.style.width = size + 'px';
+    spark.style.height = size + 'px';
+    spark.style.background = color;
+    spark.style.boxShadow = `0 0 12px ${color}`;
+    spark.style.left = x + 'px';
+    spark.style.top = y + 'px';
+
+    spark.style.setProperty('--tx0', '0px');
+    spark.style.setProperty('--ty0', '0px');
+    spark.style.setProperty('--tx1', `${Math.cos(angle) * speed}px`);
+    spark.style.setProperty('--ty1', `${Math.sin(angle) * speed}px`);
+
+    document.body.appendChild(spark);
+    setTimeout(() => spark.remove(), 600);
+  }
+}
+
+/* =========================================
+   2. GAME CATALOG & APPLICATION LOGIC
+========================================= */
+const API_URL = "https://gamemonetize.com/feed.php?format=0&num=100&page=1";
+
+let allGames = [];
+let favorites = JSON.parse(localStorage.getItem('darkplay_favs') || '[]');
+let recentPlays = JSON.parse(localStorage.getItem('darkplay_recent') || '[]');
+let currentFilter = 'All';
+
+async function initArcade() {
+  updateFavBadge();
   try {
-    const value = localStorage.getItem(key);
-    return value === null ? fallback : JSON.parse(value);
-  } catch {
-    return fallback;
+    const res = await fetch(API_URL);
+    if (!res.ok) throw new Error("Catalog fetch failed");
+    allGames = await res.json();
+  } catch (e) {
+    allGames = [
+      {
+        title: "Midnight at Moonbeam",
+        category: "Horror",
+        thumb: "https://img.gamemonetize.com/1bk7ejbvc36nqz88c6wps8sed8ruk3wz/512x384.jpg",
+        url: "https://html5.gamemonetize.co/1bk7ejbvc36nqz88c6wps8sed8ruk3wz/"
+      },
+      {
+        title: "Moto X3M Bike Race",
+        category: "Racing",
+        thumb: "https://img.gamemonetize.com/2p194v208e33n381fwhu2j5k0e3kbb9q/512x384.jpg",
+        url: "https://html5.gamemonetize.co/2p194v208e33n381fwhu2j5k0e3kbb9q/"
+      }
+    ];
   }
+  renderGames(allGames);
 }
 
-function writeStorage(key, value) {
-  try { localStorage.setItem(key, JSON.stringify(value)); }
-  catch { /* The site still works if storage is unavailable. */ }
-}
-
-let xp = Number(readStorage("darkplay_xp_v2", 0)) || 0;
-let favorites = readStorage("darkplay_favorites_v2", []);
-let recent = readStorage("darkplay_recent_v2", []);
-let activeShip = readStorage("darkplay_ship_v2", "🚀");
-
-if (!Array.isArray(favorites)) favorites = [];
-if (!Array.isArray(recent)) recent = [];
-
-function updateRank() {
-  let title = "Space Cadet";
-  if (xp >= 100) title = "Star Scout";
-  if (xp >= 400) title = "Void Pilot";
-  if (xp >= 900) title = "Cosmic Commander";
-  if (xp >= 2000) title = "Galactic Overlord";
-  document.getElementById("rank").textContent = `${title} · ${xp} XP`;
-}
-
-function addXP(amount) {
-  xp += amount;
-  writeStorage("darkplay_xp_v2", xp);
-  updateRank();
-}
-updateRank();
-
-/* ---------- Sound effects: off until enabled ---------- */
-let soundOn = false;
-let audioContext;
-
-function sound(kind) {
-  if (!soundOn) return;
-
-  try {
-    const AudioClass = window.AudioContext || window.webkitAudioContext;
-    if (!AudioClass) return;
-
-    audioContext ||= new AudioClass();
-    if (audioContext.state === "suspended") audioContext.resume();
-
-    const sounds = {
-      planet: [650, 300, .15, "sine"],
-      boom: [140, 35, .25, "sawtooth"],
-      warp: [100, 1000, .7, "sine"],
-      launch: [450, 900, .22, "triangle"],
-      ship: [350, 750, .18, "square"],
-      favorite: [700, 1100, .15, "sine"]
-    };
-
-    const [start, end, duration, wave] = sounds[kind] || sounds.planet;
-    const oscillator = audioContext.createOscillator();
-    const gain = audioContext.createGain();
-    const now = audioContext.currentTime;
-
-    oscillator.type = wave;
-    oscillator.frequency.setValueAtTime(start, now);
-    oscillator.frequency.exponentialRampToValueAtTime(end, now + duration);
-    gain.gain.setValueAtTime(.0001, now);
-    gain.gain.exponentialRampToValueAtTime(.035, now + .01);
-    gain.gain.exponentialRampToValueAtTime(.0001, now + duration);
-
-    oscillator.connect(gain);
-    gain.connect(audioContext.destination);
-    oscillator.start(now);
-    oscillator.stop(now + duration + .02);
-  } catch (error) {
-    console.warn("Sound unavailable", error);
-  }
-}
-
-document.getElementById("soundButton").addEventListener("click", function () {
-  soundOn = !soundOn;
-  this.textContent = soundOn ? "🔊 Sound on" : "🔇 Sound off";
-  this.setAttribute("aria-pressed", String(soundOn));
-  if (soundOn) sound("ship");
-});
-
-/* ---------- Galaxy ---------- */
-const canvas = document.getElementById("space");
-const context = canvas.getContext("2d");
-const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)");
-let stars = [];
-let warpUntil = 0;
-
-function resizeSpace() {
-  canvas.width = window.innerWidth;
-  canvas.height = window.innerHeight;
-  const count = Math.min(150, Math.floor(canvas.width * canvas.height / 7000));
-  stars = Array.from({ length: count }, () => ({
-    x: Math.random() * canvas.width,
-    y: Math.random() * canvas.height,
-    size: Math.random() * 1.7 + .4,
-    speed: Math.random() * .35 + .1
-  }));
-}
-
-function drawSpace() {
-  context.clearRect(0, 0, canvas.width, canvas.height);
-  const warping = Date.now() < warpUntil;
-
-  for (const star of stars) {
-    if (!reducedMotion.matches) {
-      star.y += star.speed * (warping ? 15 : 1);
-      if (star.y > canvas.height) star.y = 0;
-    }
-    context.fillStyle = "#c9b3ff";
-    if (warping && !reducedMotion.matches) {
-      context.fillRect(star.x, star.y, star.size, 25);
-    } else {
-      context.fillRect(star.x, star.y, star.size, star.size);
-    }
-  }
-
-  requestAnimationFrame(drawSpace);
-}
-
-window.addEventListener("resize", resizeSpace);
-resizeSpace();
-drawSpace();
-
-/* ---------- Rocket cursor and particles ---------- */
-const rocket = document.getElementById("rocket");
-const finePointer = matchMedia("(pointer: fine)");
-let lastFlame = 0;
-
-function particle(x, y, color, dx, dy) {
-  const dot = document.createElement("div");
-  dot.className = "particle";
-  dot.style.left = x + "px";
-  dot.style.top = y + "px";
-  dot.style.setProperty("--particle", color);
-  dot.style.setProperty("--dx", dx + "px");
-  dot.style.setProperty("--dy", dy + "px");
-  document.body.appendChild(dot);
-  setTimeout(() => dot.remove(), 600);
-}
-
-function explosion(x, y) {
-  if (reducedMotion.matches) return;
-  const colors = ["#ffb347", "#ff77bf", "#78f4ff", "#b78aff"];
-  for (let i = 0; i < 12; i++) {
-    const angle = i * Math.PI * 2 / 12;
-    particle(x, y, colors[i % colors.length],
-      Math.cos(angle) * 45, Math.sin(angle) * 45);
-  }
-}
-
-rocket.textContent = activeShip;
-
-window.addEventListener("pointermove", event => {
-  if (!finePointer.matches || event.pointerType === "touch") return;
-  rocket.style.display = "block";
-  rocket.style.left = event.clientX + "px";
-  rocket.style.top = event.clientY + "px";
-
-  if (!reducedMotion.matches && Date.now() - lastFlame > 70) {
-    particle(event.clientX - 12, event.clientY + 12, "#ff9b36", -8, 12);
-    lastFlame = Date.now();
-  }
-});
-
-document.addEventListener("pointerleave", () => {
-  rocket.style.display = "none";
-});
-
-document.addEventListener("click", event => {
-  if (event.detail === 0) return;
-  explosion(event.clientX, event.clientY);
-});
-
-/* ---------- Hangar ---------- */
-const hangar = document.getElementById("hangar");
-
-document.getElementById("hangarButton").addEventListener("click", () => {
-  sound("ship");
-  hangar.showModal();
-});
-
-document.getElementById("closeHangar").addEventListener("click", () => hangar.close());
-
-document.querySelectorAll("[data-ship]").forEach(button => {
-  button.addEventListener("click", () => {
-    if (button.dataset.ship === "🌟" && xp < 400) {
-      document.getElementById("astroMessage").textContent =
-        "Astro: Earn 400 XP to unlock Solar Striker!";
-      hangar.close();
-      return;
-    }
-    activeShip = button.dataset.ship;
-    rocket.textContent = activeShip;
-    writeStorage("darkplay_ship_v2", activeShip);
-    sound("ship");
-  });
-});
-
-/* ---------- Game catalog ---------- */
-const grid = document.getElementById("gameGrid");
-const status = document.getElementById("status");
-const search = document.getElementById("search");
-const loadMore = document.getElementById("loadMore");
-let games = [];
-let page = 1;
-let currentFilter = "All";
-let loading = false;
-
-function safeURL(value, allowedHosts) {
-  try {
-    const url = new URL(value);
-    return url.protocol === "https:" && allowedHosts.includes(url.hostname)
-      ? url.href : null;
-  } catch {
-    return null;
-  }
-}
-
-async function fetchGames() {
-  if (loading) return;
-  loading = true;
-  loadMore.disabled = true;
-  status.textContent = "Scanning the galaxy...";
-
-  try {
-    const url = `https://gamemonetize.com/feed.php?format=0&num=50&page=${page}`;
-    const response = await fetch(url);
-    if (!response.ok) throw new Error("Feed unavailable");
-    const data = await response.json();
-    if (!Array.isArray(data)) throw new Error("Unexpected feed format");
-
-    const known = new Set(games.map(game => game.id));
-
-    for (const item of data) {
-      const gameURL = safeURL(item.url, ["html5.gamemonetize.co"]);
-      const imageURL = safeURL(item.thumb, ["img.gamemonetize.com"]);
-      const id = String(item.id || item.url || "");
-      if (!gameURL || !id || known.has(id)) continue;
-
-      games.push({
-        id,
-        title: String(item.title || "Untitled game"),
-        category: String(item.category || "Arcade"),
-        tags: String(item.tags || ""),
-        url: gameURL,
-        thumb: imageURL
-      });
-      known.add(id);
-    }
-
-    page++;
-    if (!data.length) {
-      loadMore.hidden = true;
-      status.textContent = "No more games returned by the feed.";
-    } else {
-      renderGames();
-    }
-  } catch (error) {
-    status.textContent = "Could not load games. Please try again.";
-    console.error(error);
-  } finally {
-    loading = false;
-    loadMore.disabled = false;
-  }
-}
-
-function currentGames() {
-  const query = search.value.trim().toLowerCase();
-  let list = games.filter(game => {
-    const matchesSearch =
-      (game.title + " " + game.category + " " + game.tags)
-        .toLowerCase().includes(query);
-
-    let matchesFilter = true;
-    if (currentFilter === "Favorites") {
-      matchesFilter = favorites.includes(game.id);
-    } else if (currentFilter === "Recent") {
-      matchesFilter = recent.includes(game.id);
-    } else if (currentFilter !== "All") {
-      matchesFilter = (game.category + " " + game.tags)
-        .toLowerCase().includes(currentFilter.toLowerCase());
-    }
-    return matchesSearch && matchesFilter;
-  });
-
-  if (currentFilter === "Recent") {
-    list.sort((a, b) => recent.indexOf(a.id) - recent.indexOf(b.id));
-  }
-  return list;
-}
-
-function renderGames() {
-  const list = currentGames();
-  grid.replaceChildren();
-  status.textContent = `${list.length} shown · ${games.length} loaded`;
+function renderGames(list) {
+  const grid = document.getElementById('gameGrid');
+  const count = document.getElementById('countDisplay');
+  count.innerText = `${list.length} Games Available`;
 
   if (!list.length) {
-    const message = document.createElement("p");
-    message.textContent = "No matching games in the loaded catalog. Try another search or load more.";
-    grid.appendChild(message);
+    grid.innerHTML = `
+      <div class="state-box">
+        <h3>No games match your search</h3>
+        <p>Try searching for words like 'Drift', 'Horror', or 'Moto'.</p>
+      </div>`;
     return;
   }
 
-  for (const game of list) {
-    const card = document.createElement("article");
-    card.className = "game";
-
-    const image = document.createElement("img");
-    if (game.thumb) image.src = game.thumb;
-    image.alt = game.title;
-    image.loading = "lazy";
-
-    const info = document.createElement("div");
-    info.className = "game-info";
-
-    const title = document.createElement("h3");
-    title.textContent = game.title;
-
-    const category = document.createElement("p");
-    category.textContent = game.category;
-
-    const actions = document.createElement("div");
-    actions.className = "game-actions";
-
-    const play = document.createElement("a");
-    play.className = "play";
-    play.textContent = "Play game ↗";
-    play.href = game.url;
-    play.target = "_blank";
-    play.rel = "noopener noreferrer";
-    play.addEventListener("click", () => {
-      recordPlay(game);
-      sound("launch");
-    });
-
-    const favorite = document.createElement("button");
-    favorite.type = "button";
-    favorite.className = "favorite";
-    const selected = favorites.includes(game.id);
-    favorite.classList.toggle("selected", selected);
-    favorite.textContent = selected ? "★" : "☆";
-    favorite.setAttribute("aria-label", selected ? "Remove favorite" : "Add favorite");
-    favorite.addEventListener("click", () => {
-      favorites = selected
-        ? favorites.filter(id => id !== game.id)
-        : [...favorites, game.id];
-      writeStorage("darkplay_favorites_v2", favorites);
-      sound("favorite");
-      renderGames();
-    });
-
-    actions.append(play, favorite);
-    info.append(title, category, actions);
-    card.append(image, info);
-    grid.appendChild(card);
-  }
+  grid.innerHTML = list.map(g => {
+    const isFav = favorites.includes(g.title);
+    return `
+      <article class="game-card">
+        <div class="thumb-wrap">
+          <button class="fav-btn ${isFav ? 'active' : ''}" 
+                  title="Favorite game"
+                  onclick="toggleFavorite(event, '${escapeQuotes(g.title)}')">
+            ${isFav ? '❤️' : '🤍'}
+          </button>
+          <img src="${g.thumb}" alt="${g.title}" loading="lazy" />
+        </div>
+        <div class="game-body">
+          <div>
+            <div class="game-meta">
+              <span>${g.category || 'Arcade'}</span>
+              <span>⚡ Web</span>
+            </div>
+            <h3>${g.title}</h3>
+          </div>
+          <!-- OPENS IN A NEW TAB & RECORDS RECENT -->
+          <a href="${g.url}" 
+             target="_blank" 
+             rel="noopener noreferrer" 
+             class="play-link" 
+             onclick="recordPlay('${escapeQuotes(g.title)}')">
+             PLAY GAME ↗
+          </a>
+        </div>
+      </article>
+    `;
+  }).join('');
 }
 
-function recordPlay(game) {
-  recent = [game.id, ...recent.filter(id => id !== game.id)].slice(0, 30);
-  writeStorage("darkplay_recent_v2", recent);
-  addXP(20);
-}
-
-search.addEventListener("input", renderGames);
-loadMore.addEventListener("click", fetchGames);
-
-document.querySelectorAll(".planet").forEach(button => {
-  button.addEventListener("click", () => {
-    currentFilter = button.dataset.filter;
-    document.querySelectorAll(".planet").forEach(item => item.classList.remove("active"));
-    button.classList.add("active");
-    document.getElementById("sectionTitle").textContent =
-      currentFilter === "All" ? "Cosmic Catalog" : currentFilter;
-    sound("planet");
-    renderGames();
-  });
-});
-
-/* ---------- Warp Drive ---------- */
-document.getElementById("warpButton").addEventListener("click", () => {
-  if (!games.length) {
-    document.getElementById("astroMessage").textContent =
-      "Astro: Wait for the games to load, Captain!";
-    return;
-  }
-
-  const game = games[Math.floor(Math.random() * games.length)];
-  warpUntil = Date.now() + 1200;
-  sound("warp");
-  recordPlay(game);
-  document.getElementById("astroMessage").textContent = `Astro: Warping to ${game.title}!`;
-
-  // Open immediately so browsers are less likely to block the new tab.
-  window.open(game.url, "_blank", "noopener,noreferrer");
-});
-
-/* ---------- Meteor Defense ---------- */
-let defenseTimer = null;
-let meteorsBlasted = 0;
-const defenseButton = document.getElementById("defenseButton");
-
-function spawnMeteor() {
-  const meteor = document.createElement("button");
-  meteor.type = "button";
-  meteor.className = "meteor";
-  meteor.textContent = "☄️";
-  meteor.setAttribute("aria-label", "Blast meteor");
-  meteor.style.left = Math.random() * Math.max(1, window.innerWidth - 60) + "px";
-
-  meteor.addEventListener("click", event => {
-    event.stopPropagation();
-    explosion(event.clientX, event.clientY);
-    sound("boom");
-    meteorsBlasted++;
-    addXP(10);
-    document.getElementById("astroMessage").textContent =
-      `Astro: Direct hit! Meteors blasted: ${meteorsBlasted}`;
-    meteor.remove();
-  });
-
-  document.body.appendChild(meteor);
-  setTimeout(() => meteor.remove(), 6100);
-}
-
-defenseButton.addEventListener("click", () => {
-  sound("planet");
-  if (defenseTimer) {
-    clearInterval(defenseTimer);
-    defenseTimer = null;
-    document.querySelectorAll(".meteor").forEach(meteor => meteor.remove());
-    defenseButton.textContent = "☄️ Defense off";
-  } else {
-    defenseButton.textContent = "☄️ Defense on";
-    spawnMeteor();
-    defenseTimer = setInterval(spawnMeteor, 1800);
-  }
-});
-
-/* ---------- Astro ---------- */
-const messages = [
-  "Astro: Ready to explore, Captain?",
-  "Astro: Try the Warp Drive for a surprise!",
-  "Astro: Turn on Meteor Defense to protect the galaxy!",
-  "Astro: Your favorites are saved in this browser."
+const quotes = [
+  '"Astro says: Rocket booster calibrated!"',
+  '"Astro says: Boom! Nice shot Captain!"',
+  '"Astro says: Midnight at Moonbeam is scary!"',
+  '"Astro says: Maximum thrust engaged!"'
 ];
-let messageIndex = 0;
+function cheerMascot() {
+  const text = document.getElementById('mascotText');
+  const pick = quotes[Math.floor(Math.random() * quotes.length)];
+  text.innerText = pick;
+}
 
-document.getElementById("astro").addEventListener("click", () => {
-  messageIndex = (messageIndex + 1) % messages.length;
-  document.getElementById("astroMessage").textContent = messages[messageIndex];
-  sound("planet");
+function recordPlay(title) {
+  recentPlays = [title, ...recentPlays.filter(t => t !== title)].slice(0, 24);
+  localStorage.setItem('darkplay_recent', JSON.stringify(recentPlays));
+}
+
+function toggleFavorite(e, title) {
+  e.stopPropagation();
+  if (favorites.includes(title)) {
+    favorites = favorites.filter(t => t !== title);
+  } else {
+    favorites.push(title);
+  }
+  localStorage.setItem('darkplay_favs', JSON.stringify(favorites));
+  updateFavBadge();
+  if (currentFilter === 'Favorites') {
+    showFavorites();
+  } else {
+    renderGames(getCurrentFilteredList());
+  }
+}
+
+function updateFavBadge() {
+  document.getElementById('favCount').innerText = favorites.length;
+}
+
+function switchCategory(cat, btn) {
+  currentFilter = cat;
+  setActiveButton(btn);
+  document.getElementById('sectionTitle').innerText = cat === 'All' ? 'Featured Games' : `${cat} Games`;
+  renderGames(getCurrentFilteredList());
+}
+
+function showFavorites(btn) {
+  currentFilter = 'Favorites';
+  setActiveButton(btn);
+  document.getElementById('sectionTitle').innerText = 'Your Favorite Games';
+  const favGames = allGames.filter(g => favorites.includes(g.title));
+  renderGames(favGames);
+}
+
+function showRecent(btn) {
+  currentFilter = 'Recent';
+  setActiveButton(btn);
+  document.getElementById('sectionTitle').innerText = 'Recently Played';
+  const recGames = recentPlays
+    .map(title => allGames.find(g => g.title === title))
+    .filter(Boolean);
+  renderGames(recGames);
+}
+
+function setActiveButton(targetBtn) {
+  document.querySelectorAll('#categoryBar button').forEach(b => b.classList.remove('active'));
+  if (targetBtn) targetBtn.classList.add('active');
+}
+
+function getCurrentFilteredList() {
+  const query = document.getElementById('searchInput').value.toLowerCase().trim();
+  return allGames.filter(g => {
+    const matchCat = (currentFilter === 'All') 
+      || (g.category && g.category.toLowerCase().includes(currentFilter.toLowerCase()))
+      || (g.tags && g.tags.toLowerCase().includes(currentFilter.toLowerCase()));
+    const matchSearch = g.title.toLowerCase().includes(query);
+    return matchCat && matchSearch;
+  });
+}
+
+document.getElementById('searchInput').addEventListener('input', () => {
+  renderGames(getCurrentFilteredList());
 });
 
-fetchGames();
+function escapeQuotes(str) {
+  return str.replace(/'/g, "\\'");
+}
+
+function openLegal(type) {
+  const modal = document.getElementById('legalModal');
+  const body = document.getElementById('modalBody');
+  
+  if (type === 'privacy') {
+    body.innerHTML = `
+      <h2>Privacy Policy</h2>
+      <p>DarkPlay operates darkplay.pages.dev. We respect your privacy.</p>
+      <p><strong>Cookies & Ads:</strong> Third-party advertising partners use cookies to serve non-personalized and personalized advertisements while you play.</p>
+      <p><strong>Local Storage:</strong> We use browser localStorage solely to save your favorite games and recent game plays locally on your machine.</p>`;
+  } else if (type === 'terms') {
+    body.innerHTML = `
+      <h2>Terms of Service</h2>
+      <p>By accessing DarkPlay, you agree to play games for personal entertainment only. All games are provided "as-is" without warranty.</p>`;
+  } else if (type === 'dmca') {
+    body.innerHTML = `
+      <h2>DMCA / Copyright Notice</h2>
+      <p>DarkPlay complies with the Digital Millennium Copyright Act. All games are embedded via authorized distribution agreements with GameMonetize.</p>
+      <p>If you believe your copyrighted work is being used without authorization, contact us at: <strong>orangeisacoolboy@gmail.com</strong>.</p>`;
+  } else if (type === 'contact') {
+    body.innerHTML = `
+      <h2>Contact Us</h2>
+      <p>Questions or business inquiries?</p>
+      <p>Reach out directly at: <br><strong style="color:var(--primary); font-size:16px;">orangeisacoolboy@gmail.com</strong></p>`;
+  }
+  modal.classList.add('open');
+}
+
+function closeLegal() {
+  document.getElementById('legalModal').classList.remove('open');
+}
+
+window.onclick = function(e) {
+  const m = document.getElementById('legalModal');
+  if (e.target === m) closeLegal();
+};
+
+initArcade();
 </script>
+
 </body>
 </html>
